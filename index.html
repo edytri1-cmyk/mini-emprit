@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -9,7 +9,7 @@ body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
 main{max-width:1150px;margin:0 auto;padding:24px 20px}
 h1{margin:0 0 6px;font-size:26px}.sub{color:#44505c;margin:0 0 18px;max-width:760px;line-height:1.5}
 select{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:15px}
-.kartu-baris{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.kartu-baris{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .kartu{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:14px 16px;cursor:pointer}
 .kartu:hover{border-color:#2f6db3;background:#f4f8fc}
 .kartu .angka{font-size:28px;font-weight:700}.kartu .label{font-size:13px;color:#5b6774}
@@ -76,10 +76,10 @@ $("judulDaftar").textContent=`${judul} (${data.length})`;$("ketDaftar").textCont
 $("daftar").innerHTML=data.slice(0,50).map(d=>`<div class="item">
 <div class="meta"><span class="tag">${aman(d.kategori.replaceAll("_"," "))}</span>
 <span class="tag">${aman(d.polaritas)}</span><span class="tag">${aman(d.suara)}</span>
-${d.suka?"Â· "+d.suka+" suka":""}${d.kecamatan?"Â· "+aman(d.kecamatan):""}</div>
+${d.suka?"· "+d.suka+" suka":""}${d.kecamatan?"· "+aman(d.kecamatan):""}</div>
 <p>${d.url?`<a href="${d.url}" target="_blank" rel="noopener">`:""}${aman(d.teks)}${d.url?"</a>":""}</p>
-<small>via ${aman(d.asal)} Â· ${d.tanggal_asli.slice(0,10)}
-${d.konteks?"Â· konteks: "+aman(d.konteks.slice(0,90)):""}</small></div>`).join("")||"<p>Tidak ada data.</p>";
+<small>via ${aman(d.asal)} · ${d.tanggal_asli.slice(0,10)}
+${d.konteks?"· konteks: "+aman(d.konteks.slice(0,90)):""}</small></div>`).join("")||"<p>Tidak ada data.</p>";
 if(data.length>50)$("daftar").innerHTML+=`<p><small>Menampilkan 50 dari ${data.length} data.</small></p>`;
 if(gulir)$("judulDaftar").scrollIntoView({behavior:"smooth"});}
 function tampilkan(periode){
@@ -88,10 +88,13 @@ const warga=data.filter(d=>d.suara==="warga"),resmi=data.filter(d=>d.suara==="re
 const artikel=data.filter(d=>d.jenis==="artikel");
 const keluhanWarga=warga.filter(d=>d.polaritas==="keluhan");
 const apresiasiWarga=warga.filter(d=>d.polaritas==="apresiasi");
+const netralWarga=warga.filter(d=>d.polaritas==="netral");
 const apresiasiResmi=resmi.filter(d=>d.polaritas==="apresiasi");
 const kartuData=[[data.length,"data terklasifikasi","Semua Data",urutBaru(data)],
 [keluhanWarga.length,"keluhan warga","Keluhan Warga",urutSuka(keluhanWarga)],
 [apresiasiWarga.length,"apresiasi warga","Apresiasi Warga",urutSuka(apresiasiWarga)],
+[netralWarga.length,"netral warga","Netral Warga",urutSuka(netralWarga)],
+[resmi.length,"kanal resmi","Kanal Resmi",urutSuka(resmi)],
 [artikel.length,"artikel media","Artikel Media",urutBaru(artikel)]];
 $("kartu").innerHTML=kartuData.map(([a,l],i)=>`<div class="kartu" data-i="${i}" title="Klik untuk detail">
 <div class="angka">${a}</div><div class="label">${l}</div></div>`).join("");
@@ -118,7 +121,7 @@ ${mediaUrut.map(([nama,v])=>`<tr>
 <td class="angka klik" data-media="${aman(nama)}" data-pol="netral">${v.netral}</td></tr>`).join("")}</table>`;
 $("mediaLokal").querySelectorAll("[data-media]").forEach(el=>el.onclick=e=>{e.preventDefault();
 const nama=el.dataset.media,pol=el.dataset.pol;
-tampilDaftar(`Artikel ${nama}${pol?" Â· "+pol:""}`,"Judul artikel pada periode ini, terbaru dulu.",
+tampilDaftar(`Artikel ${nama}${pol?" · "+pol:""}`,"Judul artikel pada periode ini, terbaru dulu.",
 urutBaru(artikel.filter(d=>d.asal===nama&&(!pol||d.polaritas===pol))));});
 gambarBar($("kecamatan"),peringkat(data,"kecamatan").slice(0,12),"kuning",nama=>
 tampilDaftar("Kecamatan "+nama,"Data yang menyebut lokasi ini.",urutSuka(data.filter(d=>d.kecamatan===nama))));
@@ -141,4 +144,3 @@ muat();
 </script>
 </body>
 </html>
-
