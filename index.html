@@ -1,154 +1,142 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini Emprit — Suara Publik Kota Bekasi</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<title>Mini Emprit: Suara Warga Kota Bekasi</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2430; }
-  header { background: #123a5f; color: #fff; padding: 20px 24px; }
-  header h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
-  .kartu-baris { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-  .kartu { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .kartu .angka { font-size: 30px; font-weight: 700; }
-  .kartu .label { font-size: 13px; color: #5b6774; text-transform: capitalize; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
-  .panel { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .panel h2 { margin: 0 0 12px; font-size: 16px; }
-  select { padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  td, th { padding: 8px 6px; border-bottom: 1px solid #eef1f4; text-align: left; vertical-align: top; }
-  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eef2f7; }
-  .keluhan { background: #fde8e8; } .apresiasi { background: #e3f6e8; } .netral { background: #eef2f7; }
-  a { color: #123a5f; }
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+main{max-width:1150px;margin:0 auto;padding:24px 20px}
+h1{margin:0 0 6px;font-size:26px}.sub{color:#44505c;margin:0 0 18px;max-width:760px;line-height:1.5}
+select{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:15px}
+.kartu-baris{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.kartu{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:14px 16px;cursor:pointer}
+.kartu:hover{border-color:#2f6db3;background:#f4f8fc}
+.kartu .angka{font-size:28px;font-weight:700}.kartu .label{font-size:13px;color:#5b6774}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:12px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:16px}
+.panel h2{margin:0 0 4px;font-size:17px}.panel .ket{color:#5b6774;font-size:13px;margin:0 0 14px;line-height:1.45}
+.baris{display:grid;grid-template-columns:118px 1fr 40px;align-items:center;gap:8px;padding:4px 6px;cursor:pointer;font-size:14px;border-radius:6px}
+.baris:hover{background:#f2f5f8}.baris .nama{text-transform:capitalize}.baris .nilai{text-align:right;font-weight:600}
+.rel{background:#eef1f4;border-radius:4px;height:14px}.isi{height:14px;border-radius:4px;min-width:3px}
+.merah{background:#d9534f}.hijau{background:#3da35d}.biru{background:#2f6db3}.kuning{background:#d9a441}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid #eef1f4;text-align:left}
+td.angka,th.angka{text-align:right}td.klik{cursor:pointer;font-weight:600}
+td.klik:hover{background:#f2f5f8;color:#123a5f;text-decoration:underline}
+.item{border-bottom:1px solid #eef1f4;padding:12px 0}
+.item .meta{font-size:12px;color:#5b6774;margin-bottom:4px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef2f7;text-transform:capitalize}
+.item p{margin:0 0 4px;line-height:1.5}.item small{color:#5b6774}
+a{color:#123a5f;text-decoration:none}a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<header>
-  <h1>Mini Emprit</h1>
-  <p>Suara publik Kota Bekasi dari media, kanal resmi, dan warga</p>
-</header>
 <main>
-  <p>
-    <label>Periode:
-      <select id="periode"></select>
-    </label>
-    <span id="status" style="margin-left:12px;color:#5b6774"></span>
-  </p>
-
-  <div class="kartu-baris" id="kartu"></div>
-
-  <div class="grid">
-    <div class="panel"><h2>Kategori terbanyak</h2><canvas id="gKategori"></canvas></div>
-    <div class="panel"><h2>Polaritas per suara</h2><canvas id="gSuara"></canvas></div>
-  </div>
-
-  <div class="panel" style="margin-top:12px">
-    <h2>Data terbaru</h2>
-    <table>
-      <thead><tr><th>Tanggal</th><th>Suara</th><th>Kategori</th><th>Polaritas</th><th>Isi</th></tr></thead>
-      <tbody id="tabel"></tbody>
-    </table>
-  </div>
+<h1>Mini Emprit: Suara Warga Kota Bekasi</h1>
+<p class="sub">Peringkat keluhan dan apresiasi dari komentar publik dan media lokal,
+dengan sumber yang ditampilkan apa adanya. Klik angka atau baris grafik mana pun
+untuk melihat data aslinya.</p>
+<p><strong>Periode:</strong> <select id="periode"></select>
+<span id="status" style="color:#5b6774;margin-left:10px"></span></p>
+<div class="kartu-baris" id="kartu"></div>
+<div class="grid3">
+<div class="panel"><h2>Keluhan Warga</h2><p class="ket">Dari komentar publik, bukan kanal resmi</p><div id="keluhanWarga"></div></div>
+<div class="panel"><h2>Apresiasi Warga</h2><p class="ket">Dari komentar publik, bukan kanal resmi</p><div id="apresiasiWarga"></div></div>
+<div class="panel"><h2>Suara di Kanal Resmi</h2><p class="ket" id="ketResmi"></p><div id="kanalResmi"></div></div>
+</div>
+<div class="grid2">
+<div class="panel"><h2>Konteks Media Lokal</h2><p class="ket">Klik nama media atau angkanya untuk detail artikel.</p><div id="mediaLokal"></div></div>
+<div class="panel"><h2>Sebaran Kecamatan</h2><p class="ket">Dari penyebutan lokasi. Sebagian terwarisi dari konteks video.</p><div id="kecamatan"></div></div>
+</div>
+<div class="panel" style="margin-top:12px">
+<h2 id="judulDaftar">Keluhan Warga Paling Disukai</h2>
+<p class="ket" id="ketDaftar"></p><div id="daftar"></div>
+</div>
 </main>
-
 <script>
-// ===== ISI DUA BARIS INI =====
-const SB_URL = "https://fgeugcaechxmmzixlqzy.supabase.co";
-const SB_ANON = "sb_publishable_NNAVo26kuETB6mmO5VhV5g_WUyZGZ0o";
-// =============================
-
-let SEMUA = [];
-let grafik = {};
-
-function hitung(data, kunci) {
-  const hasil = {};
-  for (const d of data) hasil[d[kunci]] = (hasil[d[kunci]] || 0) + 1;
-  return hasil;
-}
-
-function gambar(id, config) {
-  if (grafik[id]) grafik[id].destroy();
-  grafik[id] = new Chart(document.getElementById(id), config);
-}
-
-function tampilkan(periode) {
-  const data = SEMUA.filter(d => d.periode === periode);
-
-  const perSuara = hitung(data, "suara");
-  const perPolaritas = hitung(data, "polaritas");
-  const kartu = [
-    ["total data", data.length],
-    ["suara warga", perSuara.warga || 0],
-    ["suara resmi", perSuara.resmi || 0],
-    ["suara media", perSuara.media || 0],
-    ["keluhan", perPolaritas.keluhan || 0],
-    ["apresiasi", perPolaritas.apresiasi || 0],
-  ];
-  document.getElementById("kartu").innerHTML = kartu.map(
-    ([label, angka]) =>
-      `<div class="kartu"><div class="angka">${angka}</div>
-       <div class="label">${label}</div></div>`).join("");
-
-  const perKategori = Object.entries(hitung(data, "kategori"))
-    .sort((a, b) => b[1] - a[1]);
-  gambar("gKategori", {
-    type: "bar",
-    data: { labels: perKategori.map(x => x[0]),
-            datasets: [{ data: perKategori.map(x => x[1]),
-                         backgroundColor: "#2f6db3" }] },
-    options: { indexAxis: "y", plugins: { legend: { display: false } } }
-  });
-
-  const suaraList = ["warga", "resmi", "media"];
-  const warna = { keluhan: "#d9534f", apresiasi: "#3da35d", netral: "#9aa7b4" };
-  gambar("gSuara", {
-    type: "bar",
-    data: { labels: suaraList,
-            datasets: ["keluhan", "apresiasi", "netral"].map(p => ({
-              label: p, backgroundColor: warna[p],
-              data: suaraList.map(s =>
-                data.filter(d => d.suara === s && d.polaritas === p).length)
-            })) },
-    options: { scales: { x: { stacked: true }, y: { stacked: true } } }
-  });
-
-  const terbaru = [...data]
-    .sort((a, b) => new Date(b.tanggal_asli) - new Date(a.tanggal_asli))
-    .slice(0, 30);
-  document.getElementById("tabel").innerHTML = terbaru.map(d => `
-    <tr>
-      <td>${new Date(d.tanggal_asli).toLocaleDateString("id-ID")}</td>
-      <td>${d.suara}<br><small>${d.sumber_nama}</small></td>
-      <td><span class="tag">${d.kategori}</span></td>
-      <td><span class="tag ${d.polaritas}">${d.polaritas}</span></td>
-      <td>${d.url ? `<a href="${d.url}" target="_blank" rel="noopener">` : ""}
-          ${d.teks.slice(0, 160)}${d.teks.length > 160 ? "…" : ""}
-          ${d.url ? "</a>" : ""}</td>
-    </tr>`).join("");
-}
-
-async function muat() {
-  const status = document.getElementById("status");
-  status.textContent = "Memuat data...";
-  const r = await fetch(
-    `${SB_URL}/rest/v1/v_dashboard?select=*&order=tanggal_asli.desc&limit=10000`,
-    { headers: { apikey: SB_ANON } });
-  if (!r.ok) {
-    status.textContent = "Gagal memuat: " + r.status;
-    return;
-  }
-  SEMUA = await r.json();
-  const periodeList = [...new Set(SEMUA.map(d => d.periode))].sort().reverse();
-  const pilihan = document.getElementById("periode");
-  pilihan.innerHTML = periodeList.map(p => `<option>${p}</option>`).join("");
-  pilihan.onchange = () => tampilkan(pilihan.value);
-  status.textContent = `${SEMUA.length} data termuat`;
-  tampilkan(periodeList[0]);
-}
+const SB_URL="https://fgeugcaechxmmzixlqzy.supabase.co";
+const SB_ANON="sb_publishable_NNAVo26kuETB6mmO5VhV5g_WUyZGZ0o";
+let SEMUA=[];
+const $=id=>document.getElementById(id);
+const aman=t=>(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const urutSuka=d=>[...d].sort((a,b)=>b.suka-a.suka);
+const urutBaru=d=>[...d].sort((a,b)=>b.tanggal_asli.localeCompare(a.tanggal_asli));
+function peringkat(data,kunci){const h={};for(const d of data)if(d[kunci])h[d[kunci]]=(h[d[kunci]]||0)+1;
+return Object.entries(h).sort((a,b)=>b[1]-a[1]);}
+function gambarBar(el,daftar,warna,klik){const maks=daftar.length?daftar[0][1]:1;
+el.innerHTML=daftar.map(([nama,nilai])=>`<div class="baris" data-nama="${aman(nama)}" title="Klik untuk detail">
+<span class="nama">${aman(nama.replaceAll("_"," "))}</span>
+<span class="rel"><span class="isi ${warna}" style="display:block;width:${Math.max(2,nilai/maks*100)}%"></span></span>
+<span class="nilai">${nilai}</span></div>`).join("")||"<p>Tidak ada data.</p>";
+el.querySelectorAll(".baris").forEach(b=>b.onclick=()=>klik(b.dataset.nama));}
+function tampilDaftar(judul,ket,data,gulir=true){
+$("judulDaftar").textContent=`${judul} (${data.length})`;$("ketDaftar").textContent=ket;
+$("daftar").innerHTML=data.slice(0,50).map(d=>`<div class="item">
+<div class="meta"><span class="tag">${aman(d.kategori.replaceAll("_"," "))}</span>
+<span class="tag">${aman(d.polaritas)}</span><span class="tag">${aman(d.suara)}</span>
+${d.suka?"Â· "+d.suka+" suka":""}${d.kecamatan?"Â· "+aman(d.kecamatan):""}</div>
+<p>${d.url?`<a href="${d.url}" target="_blank" rel="noopener">`:""}${aman(d.teks)}${d.url?"</a>":""}</p>
+<small>via ${aman(d.sumber_nama)} Â· ${d.tanggal_asli.slice(0,10)}
+${d.konteks?"Â· konteks: "+aman(d.konteks.slice(0,90)):""}</small></div>`).join("")||"<p>Tidak ada data.</p>";
+if(data.length>50)$("daftar").innerHTML+=`<p><small>Menampilkan 50 dari ${data.length} data.</small></p>`;
+if(gulir)$("judulDaftar").scrollIntoView({behavior:"smooth"});}
+function tampilkan(periode){
+const data=SEMUA.filter(d=>d.periode===periode);
+const warga=data.filter(d=>d.suara==="warga"),resmi=data.filter(d=>d.suara==="resmi");
+const artikel=data.filter(d=>d.jenis==="artikel");
+const keluhanWarga=warga.filter(d=>d.polaritas==="keluhan");
+const apresiasiWarga=warga.filter(d=>d.polaritas==="apresiasi");
+const apresiasiResmi=resmi.filter(d=>d.polaritas==="apresiasi");
+const kartuData=[[data.length,"data terklasifikasi","Semua Data",urutBaru(data)],
+[keluhanWarga.length,"keluhan warga","Keluhan Warga",urutSuka(keluhanWarga)],
+[apresiasiWarga.length,"apresiasi warga","Apresiasi Warga",urutSuka(apresiasiWarga)],
+[artikel.length,"artikel media","Artikel Media",urutBaru(artikel)]];
+$("kartu").innerHTML=kartuData.map(([a,l],i)=>`<div class="kartu" data-i="${i}" title="Klik untuk detail">
+<div class="angka">${a}</div><div class="label">${l}</div></div>`).join("");
+$("kartu").querySelectorAll(".kartu").forEach(k=>k.onclick=()=>{
+const[,,judul,isi]=kartuData[k.dataset.i];tampilDaftar(judul,"Data asli pada periode ini.",isi);});
+const klikKategori=(subset,label)=>nama=>tampilDaftar(`${label}: ${nama.replaceAll("_"," ")}`,
+"Data asli pada periode ini, diurutkan dari jumlah suka.",urutSuka(subset.filter(d=>d.kategori===nama)));
+gambarBar($("keluhanWarga"),peringkat(keluhanWarga,"kategori"),"merah",klikKategori(keluhanWarga,"Keluhan warga"));
+gambarBar($("apresiasiWarga"),peringkat(apresiasiWarga,"kategori"),"hijau",klikKategori(apresiasiWarga,"Apresiasi warga"));
+$("ketResmi").textContent="Sumber: "+peringkat(resmi,"sumber_nama").map(([n,v])=>`${n} (${v})`).join(", ")+
+". Apresiasi di kanal resmi, ditampilkan terpisah.";
+gambarBar($("kanalResmi"),peringkat(apresiasiResmi,"kategori"),"biru",klikKategori(apresiasiResmi,"Apresiasi kanal resmi"));
+const perMedia={};
+for(const d of artikel){perMedia[d.sumber_nama]=perMedia[d.sumber_nama]||{total:0,keluhan:0,apresiasi:0,netral:0};
+perMedia[d.sumber_nama].total++;perMedia[d.sumber_nama][d.polaritas]++;}
+const mediaUrut=Object.entries(perMedia).sort((a,b)=>b[1].total-a[1].total).slice(0,12);
+$("mediaLokal").innerHTML=`<table><tr><th>Media</th><th class="angka">Artikel</th>
+<th class="angka">Keluhan</th><th class="angka">Apresiasi</th><th class="angka">Netral</th></tr>
+${mediaUrut.map(([nama,v])=>`<tr>
+<td><a href="#" data-media="${aman(nama)}" data-pol="">${aman(nama)}</a></td>
+<td class="angka klik" data-media="${aman(nama)}" data-pol="">${v.total}</td>
+<td class="angka klik" data-media="${aman(nama)}" data-pol="keluhan">${v.keluhan}</td>
+<td class="angka klik" data-media="${aman(nama)}" data-pol="apresiasi">${v.apresiasi}</td>
+<td class="angka klik" data-media="${aman(nama)}" data-pol="netral">${v.netral}</td></tr>`).join("")}</table>`;
+$("mediaLokal").querySelectorAll("[data-media]").forEach(el=>el.onclick=e=>{e.preventDefault();
+const nama=el.dataset.media,pol=el.dataset.pol;
+tampilDaftar(`Artikel ${nama}${pol?" Â· "+pol:""}`,"Judul artikel pada periode ini, terbaru dulu.",
+urutBaru(artikel.filter(d=>d.sumber_nama===nama&&(!pol||d.polaritas===pol))));});
+gambarBar($("kecamatan"),peringkat(data,"kecamatan").slice(0,12),"kuning",nama=>
+tampilDaftar("Kecamatan "+nama,"Data yang menyebut lokasi ini.",urutSuka(data.filter(d=>d.kecamatan===nama))));
+tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
+urutSuka(keluhanWarga),false);
+window.scrollTo({top:0});}
+async function muat(){
+const r=await fetch(`${SB_URL}/rest/v1/v_dashboard?select=*&order=tanggal_asli.desc&limit=10000`,
+{headers:{apikey:SB_ANON}});
+if(!r.ok){$("status").textContent="Gagal memuat: "+r.status;return;}
+SEMUA=await r.json();
+const periodeList=[...new Set(SEMUA.map(d=>d.periode))].sort().reverse();
+$("periode").innerHTML=periodeList.map(p=>{const[th,bl]=p.split("-");
+const nama=new Date(th,bl-1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+return `<option value="${p}">${nama}</option>`;}).join("");
+$("periode").onchange=()=>tampilkan($("periode").value);
+$("status").textContent=SEMUA.length+" data termuat";
+tampilkan(periodeList[0]);}
 muat();
 </script>
 </body>
