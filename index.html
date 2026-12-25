@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Emprit — Suara Publik Kota Bekasi</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2430; }
+  header { background: #123a5f; color: #fff; padding: 20px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .kartu-baris { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .kartu { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .kartu .angka { font-size: 30px; font-weight: 700; }
+  .kartu .label { font-size: 13px; color: #5b6774; text-transform: capitalize; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 12px; }
+  .panel { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; }
+  select { padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { padding: 8px 6px; border-bottom: 1px solid #eef1f4; text-align: left; vertical-align: top; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eef2f7; }
+  .keluhan { background: #fde8e8; } .apresiasi { background: #e3f6e8; } .netral { background: #eef2f7; }
+  a { color: #123a5f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini Emprit</h1>
+  <p>Suara publik Kota Bekasi dari media, kanal resmi, dan warga</p>
+</header>
+<main>
+  <p>
+    <label>Periode:
+      <select id="periode"></select>
+    </label>
+    <span id="status" style="margin-left:12px;color:#5b6774"></span>
+  </p>
+
+  <div class="kartu-baris" id="kartu"></div>
+
+  <div class="grid">
+    <div class="panel"><h2>Kategori terbanyak</h2><canvas id="gKategori"></canvas></div>
+    <div class="panel"><h2>Polaritas per suara</h2><canvas id="gSuara"></canvas></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <h2>Data terbaru</h2>
+    <table>
+      <thead><tr><th>Tanggal</th><th>Suara</th><th>Kategori</th><th>Polaritas</th><th>Isi</th></tr></thead>
+      <tbody id="tabel"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+// ===== ISI DUA BARIS INI =====
+const SB_URL = "https://XXXX.supabase.co";
+const SB_ANON = "sb_publishable_XXXX";
+// =============================
+
+let SEMUA = [];
+let grafik = {};
+
+function hitung(data, kunci) {
+  const hasil = {};
+  for (const d of data) hasil[d[kunci]] = (hasil[d[kunci]] || 0) + 1;
+  return hasil;
+}
+
+function gambar(id, config) {
+  if (grafik[id]) grafik[id].destroy();
+  grafik[id] = new Chart(document.getElementById(id), config);
+}
+
+function tampilkan(periode) {
+  const data = SEMUA.filter(d => d.periode === periode);
+
+  const perSuara = hitung(data, "suara");
+  const perPolaritas = hitung(data, "polaritas");
+  const kartu = [
+    ["total data", data.length],
+    ["suara warga", perSuara.warga || 0],
+    ["suara resmi", perSuara.resmi || 0],
+    ["suara media", perSuara.media || 0],
+    ["keluhan", perPolaritas.keluhan || 0],
+    ["apresiasi", perPolaritas.apresiasi || 0],
+  ];
+  document.getElementById("kartu").innerHTML = kartu.map(
+    ([label, angka]) =>
+      `<div class="kartu"><div class="angka">${angka}</div>
+       <div class="label">${label}</div></div>`).join("");
+
+  const perKategori = Object.entries(hitung(data, "kategori"))
+    .sort((a, b) => b[1] - a[1]);
+  gambar("gKategori", {
+    type: "bar",
+    data: { labels: perKategori.map(x => x[0]),
+            datasets: [{ data: perKategori.map(x => x[1]),
+                         backgroundColor: "#2f6db3" }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } } }
+  });
+
+  const suaraList = ["warga", "resmi", "media"];
+  const warna = { keluhan: "#d9534f", apresiasi: "#3da35d", netral: "#9aa7b4" };
+  gambar("gSuara", {
+    type: "bar",
+    data: { labels: suaraList,
+            datasets: ["keluhan", "apresiasi", "netral"].map(p => ({
+              label: p, backgroundColor: warna[p],
+              data: suaraList.map(s =>
+                data.filter(d => d.suara === s && d.polaritas === p).length)
+            })) },
+    options: { scales: { x: { stacked: true }, y: { stacked: true } } }
+  });
+
+  const terbaru = [...data]
+    .sort((a, b) => new Date(b.tanggal_asli) - new Date(a.tanggal_asli))
+    .slice(0, 30);
+  document.getElementById("tabel").innerHTML = terbaru.map(d => `
+    <tr>
+      <td>${new Date(d.tanggal_asli).toLocaleDateString("id-ID")}</td>
+      <td>${d.suara}<br><small>${d.sumber_nama}</small></td>
+      <td><span class="tag">${d.kategori}</span></td>
+      <td><span class="tag ${d.polaritas}">${d.polaritas}</span></td>
+      <td>${d.url ? `<a href="${d.url}" target="_blank" rel="noopener">` : ""}
+          ${d.teks.slice(0, 160)}${d.teks.length > 160 ? "…" : ""}
+          ${d.url ? "</a>" : ""}</td>
+    </tr>`).join("");
+}
+
+async function muat() {
+  const status = document.getElementById("status");
+  status.textContent = "Memuat data...";
+  const r = await fetch(
+    `${SB_URL}/rest/v1/v_dashboard?select=*&order=tanggal_asli.desc&limit=10000`,
+    { headers: { apikey: SB_ANON } });
+  if (!r.ok) {
+    status.textContent = "Gagal memuat: " + r.status;
+    return;
+  }
+  SEMUA = await r.json();
+  const periodeList = [...new Set(SEMUA.map(d => d.periode))].sort().reverse();
+  const pilihan = document.getElementById("periode");
+  pilihan.innerHTML = periodeList.map(p => `<option>${p}</option>`).join("");
+  pilihan.onchange = () => tampilkan(pilihan.value);
+  status.textContent = `${SEMUA.length} data termuat`;
+  tampilkan(periodeList[0]);
+}
+muat();
+</script>
+</body>
+</html>
