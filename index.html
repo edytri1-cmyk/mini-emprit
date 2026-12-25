@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini Emprit: Suara Warga Kota Bekasi</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
 main{max-width:1150px;margin:0 auto;padding:24px 20px}
@@ -16,11 +17,12 @@ select{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:15p
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:12px}
 .panel{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:16px}
-.panel h2{margin:0 0 4px;font-size:17px}.panel .ket{color:#5b6774;font-size:13px;margin:0 0 14px;line-height:1.45}
+.panel h2{margin:0 0 4px;font-size:17px}.panel h3{margin:16px 0 6px;font-size:14px;color:#44505c}
+.panel .ket{color:#5b6774;font-size:13px;margin:0 0 14px;line-height:1.45}
 .baris{display:grid;grid-template-columns:118px 1fr 40px;align-items:center;gap:8px;padding:4px 6px;cursor:pointer;font-size:14px;border-radius:6px}
 .baris:hover{background:#f2f5f8}.baris .nama{text-transform:capitalize}.baris .nilai{text-align:right;font-weight:600}
 .rel{background:#eef1f4;border-radius:4px;height:14px}.isi{height:14px;border-radius:4px;min-width:3px}
-.merah{background:#d9534f}.hijau{background:#3da35d}.biru{background:#2f6db3}.kuning{background:#d9a441}
+.merah{background:#d9534f}.hijau{background:#3da35d}.biru{background:#2f6db3}.kuning{background:#d9a441}.abu{background:#8a97a5}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:7px 6px;border-bottom:1px solid #eef1f4;text-align:left}
 td.angka,th.angka{text-align:right}td.klik{cursor:pointer;font-weight:600}
@@ -44,7 +46,14 @@ untuk melihat data aslinya.</p>
 <div class="grid3">
 <div class="panel"><h2>Keluhan Warga</h2><p class="ket">Dari komentar publik, bukan kanal resmi</p><div id="keluhanWarga"></div></div>
 <div class="panel"><h2>Apresiasi Warga</h2><p class="ket">Dari komentar publik, bukan kanal resmi</p><div id="apresiasiWarga"></div></div>
-<div class="panel"><h2>Suara di Kanal Resmi</h2><p class="ket" id="ketResmi"></p><div id="kanalResmi"></div></div>
+<div class="panel"><h2>Suara di Kanal Resmi</h2><p class="ket" id="ketResmi"></p>
+<div id="resmiPolaritas"></div>
+<h3>Kategori apresiasi di kanal resmi</h3><div id="kanalResmi"></div></div>
+</div>
+<div class="panel" style="margin-top:12px">
+<h2>Tren Harian</h2>
+<p class="ket">Jumlah data per tanggal menurut polaritas. Klik titiknya untuk melihat data hari itu.</p>
+<canvas id="gTren" height="110"></canvas>
 </div>
 <div class="grid2">
 <div class="panel"><h2>Konteks Media Lokal</h2><p class="ket">Klik nama media atau angkanya untuk detail artikel.</p><div id="mediaLokal"></div></div>
@@ -58,7 +67,7 @@ untuk melihat data aslinya.</p>
 <script>
 const SB_URL="https://fgeugcaechxmmzixlqzy.supabase.co";
 const SB_ANON="sb_publishable_NNAVo26kuETB6mmO5VhV5g_WUyZGZ0o";
-let SEMUA=[];
+let SEMUA=[],grafikTren=null;
 const $=id=>document.getElementById(id);
 const aman=t=>(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const urutSuka=d=>[...d].sort((a,b)=>b.suka-a.suka);
@@ -105,8 +114,31 @@ const klikKategori=(subset,label)=>nama=>tampilDaftar(`${label}: ${nama.replaceA
 gambarBar($("keluhanWarga"),peringkat(keluhanWarga,"kategori"),"merah",klikKategori(keluhanWarga,"Keluhan warga"));
 gambarBar($("apresiasiWarga"),peringkat(apresiasiWarga,"kategori"),"hijau",klikKategori(apresiasiWarga,"Apresiasi warga"));
 $("ketResmi").textContent="Sumber: "+peringkat(resmi,"asal").map(([n,v])=>`${n} (${v})`).join(", ")+
-". Apresiasi di kanal resmi, ditampilkan terpisah.";
+". Ditampilkan lengkap, terpisah dari suara warga.";
+const warnaPol={keluhan:"merah",apresiasi:"hijau",netral:"abu"};
+const daftarPol=["keluhan","apresiasi","netral"].map(p=>[p,resmi.filter(d=>d.polaritas===p).length]);
+const maksPol=Math.max(...daftarPol.map(x=>x[1]),1);
+$("resmiPolaritas").innerHTML=daftarPol.map(([p,n])=>`<div class="baris" data-pol="${p}" title="Klik untuk detail">
+<span class="nama">${p}</span>
+<span class="rel"><span class="isi ${warnaPol[p]}" style="display:block;width:${Math.max(2,n/maksPol*100)}%"></span></span>
+<span class="nilai">${n}</span></div>`).join("");
+$("resmiPolaritas").querySelectorAll(".baris").forEach(b=>b.onclick=()=>
+tampilDaftar("Kanal resmi: "+b.dataset.pol,"Data asli pada periode ini, diurutkan dari jumlah suka.",
+urutSuka(resmi.filter(d=>d.polaritas===b.dataset.pol))));
 gambarBar($("kanalResmi"),peringkat(apresiasiResmi,"kategori"),"biru",klikKategori(apresiasiResmi,"Apresiasi kanal resmi"));
+const perTanggal={};
+for(const d of data){const tgl=d.tanggal_asli.slice(0,10);
+perTanggal[tgl]=perTanggal[tgl]||{keluhan:0,apresiasi:0,netral:0};perTanggal[tgl][d.polaritas]++;}
+const tanggalList=Object.keys(perTanggal).sort();
+const warnaGaris={keluhan:"#d9534f",apresiasi:"#3da35d",netral:"#8a97a5"};
+if(grafikTren)grafikTren.destroy();
+grafikTren=new Chart($("gTren"),{type:"line",
+data:{labels:tanggalList.map(t=>t.slice(8)+"/"+t.slice(5,7)),
+datasets:["keluhan","apresiasi","netral"].map(p=>({label:p,borderColor:warnaGaris[p],
+backgroundColor:warnaGaris[p],tension:0.3,data:tanggalList.map(t=>perTanggal[t][p])}))},
+options:{onClick:(e,els)=>{if(!els.length)return;const tgl=tanggalList[els[0].index];
+tampilDaftar("Data tanggal "+tgl,"Semua data pada tanggal ini, diurutkan dari jumlah suka.",
+urutSuka(data.filter(d=>d.tanggal_asli.slice(0,10)===tgl)));}}});
 const perMedia={};
 for(const d of artikel){perMedia[d.asal]=perMedia[d.asal]||{total:0,keluhan:0,apresiasi:0,netral:0};
 perMedia[d.asal].total++;perMedia[d.asal][d.polaritas]++;}
