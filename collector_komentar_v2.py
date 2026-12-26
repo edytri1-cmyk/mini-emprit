@@ -22,6 +22,9 @@ QUERY = [
     "banjir Bekasi", "Kota Bekasi", "Wali Kota Bekasi",
     "jalan rusak Bekasi", "sampah Bekasi", "macet Bekasi",
     "Pemkot Bekasi", "Bekasi hari ini",
+    "Pasar Kranji Bekasi", "Pasar Baru Bekasi",
+    "RSUD Kota Bekasi", "harga sembako Bekasi",
+    "PBB Kota Bekasi",
 ]
 HARI_KE_BELAKANG = 3
 MAKS_VIDEO_PER_QUERY = 10

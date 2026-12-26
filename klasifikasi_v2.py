@@ -25,7 +25,7 @@ JEDA_DETIK = 5
 
 KATEGORI = ["banjir", "pemerintahan", "transportasi", "lingkungan",
             "infrastruktur", "keamanan", "layanan_publik",
-            "kesejahteraan", "pendidikan", "kesehatan", "lainnya"]
+            "kesejahteraan", "pendidikan", "kesehatan", "ekonomi", "lainnya"]
 POLARITAS = ["keluhan", "apresiasi", "netral"]
 AKTOR = ["Wali Kota", "Wakil Wali Kota", "Pemkot Bekasi",
          "DPRD Kota Bekasi", "BPBD", "Dinas Pemadam Kebakaran",
@@ -36,6 +36,9 @@ AKTOR = ["Wali Kota", "Wakil Wali Kota", "Pemkot Bekasi",
          "Pemerintah Provinsi", "PLN", "PDAM", "Polisi",
          "Pengembang Perumahan", "Warga", "Lainnya"]
 URGENSI = ["rendah", "sedang", "tinggi"]
+RESPON = ["janji", "tindakan", "selesai", "klarifikasi"]
+NADA = ["membaik", "masih_bermasalah", "pasrah"]
+
 
 KECAMATAN = ["Bekasi Barat", "Bekasi Timur", "Bekasi Selatan",
              "Bekasi Utara", "Bantargebang", "Jati Asih",
@@ -52,11 +55,36 @@ Untuk setiap item bernomor, tentukan:
   ketertiban; layanan_publik=administrasi/ktp/perizinan/pelayanan kantor;
   kesejahteraan=bantuan sosial/kemiskinan/lapangan kerja;
   pendidikan=sekolah/guru; kesehatan=rumah sakit/puskesmas/bpjs;
+  ekonomi=pajak/retribusi/pasar/umkm/harga kebutuhan pokok/pedagang;
   lainnya=tidak masuk semua di atas.
+  Aturan penentu: harga bahan/harga kebutuhan/pedagang/umkm/
+  pasar/properti/pajak/retribusi selalu ekonomi, walaupun
+  dampaknya ke kesejahteraan warga. Kesejahteraan hanya untuk
+  bantuan sosial, kemiskinan, pengangguran, dan bantuan korban
+  bencana. PBB dan pajak daerah adalah ekonomi, bukan
+  layanan_publik, kecuali yang dikeluhkan pelayanan kantornya.
+  Kesehatan juga mencakup antrean berobat, obat kosong, tenaga
+  medis, stunting, DBD, dan vaksinasi.
+- relevansi: jika item membahas daerah lain atau isu nasional
+  tanpa kaitan jelas dengan Kota Bekasi, paksa kategori=lainnya
+  dan polaritas=netral, apa pun isi keluhannya. Komentar yang
+  hanya menyebut tokoh nasional atau isu nasional tanpa masalah
+  spesifik Kota Bekasi tetap lainnya dan netral, walaupun konteks
+  videonya soal Bekasi. Dana hibah guru dan madrasah adalah
+  pendidikan, bukan pemerintahan, walaupun yang dikritik pejabat.
 - polaritas: keluhan (mengeluh/mengkritik), apresiasi (memuji/
   berterima kasih), atau netral (informasi/pertanyaan/tidak jelas).
+  Berita media yang melaporkan kesulitan atau dampak buruk bagi
+  warga, misalnya harga naik sampai pedagang mengurangi porsi,
+  stok kosong, antre panjang, atau layanan terganggu, adalah
+  keluhan walaupun nadanya informatif. Netral hanya untuk agenda,
+  data, dan informasi tanpa masalah yang dirasakan warga.
 - kecamatan: salah satu dari {kecamatan}, atau null jika tidak disebut
-  dan tidak bisa disimpulkan dari konteks.
+  dan tidak bisa disimpulkan dari konteks. Isi hanya jika item
+  membahas masalah atau peristiwa di kecamatan itu. Komentar umum,
+  ucapan dukacita, doa, atau tanggapan politik yang tidak menyebut
+  lokasi di teksnya sendiri isi null, walaupun konteks videonya
+  berlokasi di kecamatan tertentu.
 - aktor: pihak yang dipuji, disalahkan, atau dimintai tanggung
   jawab, salah satu dari {aktor}, atau null jika tidak ada.
   Pilih yang paling spesifik disebut.
@@ -67,12 +95,25 @@ Untuk setiap item bernomor, tentukan:
 - tuntutan: permintaan konkret warga dalam frasa maksimal 8 kata,
   misalnya "normalisasi kali" atau "tambah pompa air", atau null
   jika tidak ada permintaan yang jelas.
+- respon: hanya jika item berasal dari pemerintah atau
+  memberitakan pemerintah, jenis responnya salah satu dari janji
+  (berjanji/akan menangani), tindakan (turun ke lapangan/mengerjakan/
+  menyalurkan bantuan), selesai (dinyatakan tuntas/surut/beres),
+  klarifikasi (menjelaskan penyebab/membantah), atau null jika
+  bukan respon pemerintah.
+- nada_lanjutan: hanya untuk suara warga yang menanggapi keadaan
+  sesudah masalah, salah satu dari membaik (sudah surut/sudah
+  diperbaiki/terima kasih sudah ditangani), masih_bermasalah
+  (masih banjir/belum ditangani/kambuh lagi), pasrah (capek/
+  percuma/sudah biasa/tidak akan beres), atau null jika tidak
+  termasuk ketiganya.
 - alasan: satu kalimat singkat.
 
 Jawab HANYA array JSON, satu objek per item, urut sesuai nomor:
 [{{"nomor": 1, "kategori": "...", "polaritas": "...",
    "kecamatan": null, "aktor": null, "urgensi": null,
-   "tuntutan": null, "alasan": "..."}}]
+   "tuntutan": null, "respon": null,
+   "nada_lanjutan": null, "alasan": "..."}}]
 
 Item:
 {item}"""
@@ -103,7 +144,7 @@ def klasifikasi_batch(batch):
                            item=item_teks)
     url = (f"https://generativelanguage.googleapis.com/v1beta/"
            f"models/{MODEL}:generateContent")
-    for percobaan in range(3):
+    for percobaan in range(6):
         r = requests.post(url, headers={"x-goog-api-key": GEMINI_KEY},
                           json={
                               "contents": [{"parts": [{"text": prompt}]}],
@@ -112,8 +153,8 @@ def klasifikasi_batch(batch):
                                   "responseMimeType": "application/json",
                               },
                           }, timeout=120)
-        if r.status_code in (429, 503) and percobaan < 2:
-            tunggu = 30 * (percobaan + 1)
+        if r.status_code in (429, 503) and percobaan < 5:
+            tunggu = min(30 * (2 ** percobaan), 240)
             print(f"  Gemini {r.status_code}, tunggu {tunggu} detik...")
             time.sleep(tunggu)
             continue
@@ -121,8 +162,15 @@ def klasifikasi_batch(batch):
             print("Gemini ERROR", r.status_code, r.text[:300])
             r.raise_for_status()
         teks = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(teks)
-    raise RuntimeError("Gemini gagal setelah 3 percobaan")
+        try:
+            return json.loads(teks)
+        except json.JSONDecodeError:
+            if percobaan < 5:
+                print("  JSON rusak, coba lagi...")
+                time.sleep(10)
+                continue
+            raise
+    raise RuntimeError("Gemini gagal setelah 6 percobaan")
 
 # ---------- AMBIL ANTREAN ----------
 antrean = sb_get("konten", {
@@ -177,6 +225,9 @@ for mulai in range(0, len(antrean), UKURAN_BATCH):
                        and h.get("urgensi") in URGENSI else None,
             "tuntutan": (h.get("tuntutan") or None) and
                         str(h["tuntutan"])[:120],
+            "respon": h.get("respon") if h.get("respon") in RESPON else None,
+            "nada_lanjutan": h.get("nada_lanjutan")
+                             if h.get("nada_lanjutan") in NADA else None,
             "alasan": (h.get("alasan") or "")[:500],
             "model": MODEL,
         })

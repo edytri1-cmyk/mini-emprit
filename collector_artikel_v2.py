@@ -24,7 +24,11 @@ MEDIA = ["Info Bekasi", "Pojok Satu", "Bekasi Satu",
          "Radar Bekasi", "Bekasi Ekspres"]
 # Query tambahan lintas media untuk topik panas
 QUERY_TOPIK = ["banjir Kota Bekasi", "Wali Kota Bekasi",
-               "Pemkot Bekasi"]
+               "Pemkot Bekasi", "pasar Kota Bekasi",
+               "puskesmas Kota Bekasi", "PBB Kota Bekasi",
+               "harga bahan pokok Kota Bekasi",
+               "RSUD Kota Bekasi", "BPJS Kota Bekasi",
+               "UMKM Kota Bekasi"]
 # Nama versi Google News -> nama sumber terdaftar kita
 ALIAS = {
     "pojoksatu": "Pojok Satu",
@@ -128,9 +132,29 @@ for i in range(0, len(kunci_list), 50):
     r.raise_for_status()
     sudah_ada.update(b["kunci_alami"] for b in r.json())
 
+# Saringan judul: guid Google News bisa beda untuk artikel yang
+# sama, jadi judul yang sudah ada di konten tidak dipanen ulang.
+judul_ada = set()
+offset = 0
+while True:
+    r = requests.get(f"{SB_URL}/rest/v1/konten",
+                     headers={"apikey": SB_KEY},
+                     params={"select": "teks", "jenis": "eq.artikel",
+                             "limit": "1000", "offset": str(offset)},
+                     timeout=30)
+    r.raise_for_status()
+    potong = r.json()
+    judul_ada.update(b["teks"].strip().lower() for b in potong)
+    if len(potong) < 1000:
+        break
+    offset += 1000
+print(f"{len(judul_ada)} judul artikel lama jadi saringan")
+
 baru = []
 for a in artikel:
     if a["kunci_alami"] in sudah_ada:
+        continue
+    if a["teks"].strip().lower() in judul_ada:
         continue
     baru.append({
         "sumber_id": id_sumber[a["sumber_nama"]],
