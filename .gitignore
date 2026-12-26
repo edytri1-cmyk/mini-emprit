@@ -1,4 +1,11 @@
-.env
-log.txt
+﻿*_backup*.py
+patch_*.py
+audit_*.py
+cek_*.py
+index_backup*.html
+index_lama.html
+index_baru.html
+dashboard*.html
+ringkasan_komisi.txt
 __pycache__/
-*.csv
+.env
