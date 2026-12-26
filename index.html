@@ -210,8 +210,9 @@ function gambarTindak(data){
       '<div id="isiTindak"></div>';
     const acuan = document.getElementById("panelKomisi") ||
       document.getElementById("kecamatan").closest(".panel");
-    acuan.parentNode.after(panel);
+    acuan.after(panel);
   }
+  document.getElementById("judulDaftar").closest(".panel").before(panel);
   const per = {};
   for(const d of data){
     if(!d.kategori || d.kategori === "lainnya") continue;
