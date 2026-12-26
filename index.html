@@ -157,6 +157,67 @@ tampilDaftar(`Artikel ${nama}${pol?" · "+pol:""}`,"Judul artikel pada periode i
 urutBaru(artikel.filter(d=>d.asal===nama&&(!pol||d.polaritas===pol))));});
 gambarBar($("kecamatan"),peringkat(data,"kecamatan").slice(0,12),"kuning",nama=>
 tampilDaftar("Kecamatan "+nama,"Data yang menyebut lokasi ini.",urutSuka(data.filter(d=>d.kecamatan===nama))));
+
+const DAPIL = {
+  "bekasitimur": "Dapil 1", "bekasiselatan": "Dapil 1",
+  "bekasiutara": "Dapil 2", "medansatria": "Dapil 2",
+  "rawalumbu": "Dapil 3", "bantargebang": "Dapil 3", "mustikajaya": "Dapil 3",
+  "jatiasih": "Dapil 4", "jatisampurna": "Dapil 4", "pondokmelati": "Dapil 4",
+  "pondokgede": "Dapil 5", "bekasibarat": "Dapil 5"
+};
+const WILAYAH_DAPIL = {
+  "Dapil 1": "Bekasi Timur, Bekasi Selatan",
+  "Dapil 2": "Bekasi Utara, Medansatria",
+  "Dapil 3": "Rawalumbu, Bantar Gebang, Mustikajaya",
+  "Dapil 4": "Jatiasih, Jatisampurna, Pondok Melati",
+  "Dapil 5": "Pondok Gede, Bekasi Barat"
+};
+function dapilDari(kecamatan){
+  if(!kecamatan) return null;
+  return DAPIL[kecamatan.toLowerCase().replace(/[^a-z]/g,"")] || null;
+}
+function gambarDapil(data){
+  let panel = document.getElementById("panelDapil");
+  if(!panel){
+    panel = document.createElement("div");
+    panel.className = "panel";
+    panel.id = "panelDapil";
+    panel.style.marginTop = "12px";
+    panel.innerHTML = '<h2>Sebaran per Dapil DPRD</h2>' +
+      '<p class="ket">Dari penyebutan kecamatan, diterjemahkan ke dapil. ' +
+      'Klik dapil untuk melihat data aslinya.</p><div id="isiDapil"></div>';
+    const panelKecamatan = document.getElementById("kecamatan").closest(".panel");
+    panelKecamatan.parentNode.after(panel);
+  }
+  const perDapil = {};
+  for(const d of data){
+    const dapil = dapilDari(d.kecamatan);
+    if(!dapil) continue;
+    perDapil[dapil] = perDapil[dapil] || {total:0, keluhan:0, apresiasi:0};
+    perDapil[dapil].total++;
+    if(d.polaritas === "keluhan") perDapil[dapil].keluhan++;
+    if(d.polaritas === "apresiasi") perDapil[dapil].apresiasi++;
+  }
+  const urut = Object.entries(perDapil).sort((a,b) => b[1].total - a[1].total);
+  const maks = urut.length ? urut[0][1].total : 1;
+  document.getElementById("isiDapil").innerHTML = urut.map(([nama, v]) =>
+    '<div class="baris" data-dapil="' + nama + '" title="Klik untuk detail" ' +
+    'style="grid-template-columns:200px 1fr 130px">' +
+    '<span class="nama">' + nama + ' <small style="color:#5b6774">' +
+    WILAYAH_DAPIL[nama] + '</small></span>' +
+    '<span class="rel"><span class="isi biru" style="display:block;width:' +
+    Math.max(2, v.total/maks*100) + '%"></span></span>' +
+    '<span class="nilai">' + v.total + ' data, ' + v.keluhan + ' keluhan</span></div>'
+  ).join("") || "<p>Tidak ada data berkecamatan pada periode ini.</p>";
+  panel.querySelectorAll(".baris").forEach(b => b.onclick = () => {
+    const nama = b.dataset.dapil;
+    tampilDaftar(nama + " (" + WILAYAH_DAPIL[nama] + ")",
+      "Data yang menyebut kecamatan di dapil ini, diurutkan dari jumlah suka.",
+      urutSuka(data.filter(d => dapilDari(d.kecamatan) === nama)));
+  });
+}
+
+gambarDapil(data);
 tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
 window.scrollTo({top:0});}
