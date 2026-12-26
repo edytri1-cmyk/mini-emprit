@@ -63,8 +63,12 @@ td,th{word-wrap:break-word}
 <p class="sub">Peringkat keluhan dan apresiasi dari komentar publik dan media lokal,
 dengan sumber yang ditampilkan apa adanya. Klik angka atau baris grafik mana pun
 untuk melihat data aslinya.</p>
-<p><strong>Periode:</strong> <select id="periode"></select>
+<p id="barisPeriode"><strong>Periode:</strong> <select id="periode"></select>
 <span id="status" style="color:#5b6774;margin-left:10px"></span></p>
+<div id="tabNav" style="margin:14px 0">
+<button id="tabDashboard" style="padding:8px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#1d4ed8;color:#fff;cursor:pointer;font-weight:600">Dashboard</button>
+<button id="tabRekomendasi" style="padding:8px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#1d4ed8;cursor:pointer;font-weight:600">Rekomendasi Komisi</button>
+</div>
 <div class="kartu-baris" id="kartu"></div>
 <div class="grid3">
 <div class="panel"><h2>Keluhan Warga</h2><p class="ket">Dari komentar publik, bukan kanal resmi</p><div id="keluhanWarga"></div></div>
@@ -86,6 +90,47 @@ untuk melihat data aslinya.</p>
 <h2 id="judulDaftar">Keluhan Warga Paling Disukai</h2>
 <p class="ket" id="ketDaftar"></p><div id="daftar"></div>
 </div>
+
+<section id="rekomendasi" style="display:none">
+<div class="panel">
+<h2>Top 5 Rekomendasi per Komisi</h2>
+<p class="ket">Periode Desember 2026, basis 1.467 data terklasifikasi dan 370 keluhan.
+Komisi III dan IV bertumpu pada pemberitaan media karena komentar warga di bidang itu
+hampir tidak tertangkap.</p>
+<h3>Komisi I (52 keluhan)</h3>
+<ol>
+<li><strong>Tekan curanmor dan kekerasan jalanan</strong>: kasus motor wartawan di Bekasi Utara dan pembegalan driver ojol di Bekasi Timur mendominasi, dorong patroli dan pemanfaatan CCTV.</li>
+<li><strong>Audit keselamatan Jalan Raya Narogong</strong>: rentetan kecelakaan sepanjang 2026, perlu rekayasa lalu lintas dan penertiban truk bertonase berat.</li>
+<li><strong>Cegah kematian akibat kebakaran dan listrik saat banjir</strong>: sosialisasi pemutusan listrik dan standar instalasi di kawasan rawan banjir.</li>
+<li><strong>Berantas pungli dan benahi disiplin ASN</strong>: pungli Dishub, 243 pegawai mangkir, evaluasi WFH Jumat yang dinilai menurunkan pelayanan.</li>
+<li><strong>Transparansi anggaran</strong>: serapan di bawah 80 persen, publikasikan capaian per dinas.</li>
+</ol>
+<h3>Komisi II (269 keluhan, 191 banjir)</h3>
+<ol>
+<li><strong>Hentikan alih fungsi lahan resapan</strong>: akar banjir menurut keluhan warga paling disukai, perketat izin tata ruang dan amdal perumahan.</li>
+<li><strong>Normalisasi sungai dan drainase terjadwal</strong>: pengerukan Kali Bekasi dan Kali Cakung, perbaikan tanggul, dikerjakan saat kemarau.</li>
+<li><strong>Tertibkan sampah dan bangunan liar di sepadan sungai</strong>: tegakkan aturan sepadan, bongkar ruko di atas kali.</li>
+<li><strong>Siapkan mitigasi banjir berikutnya</strong>: pompa perumahan, peringatan dini, pengungsian layak, pemutusan listrik.</li>
+<li><strong>Benahi transportasi harian</strong>: penertiban klakson telolet, optimalisasi JPO Stasiun Bekasi, halte dan jalan rusak.</li>
+</ol>
+<h3>Komisi III (14 keluhan ekonomi)</h3>
+<ol>
+<li><strong>Bantu pengrajin tahu-tempe</strong> menghadapi lonjakan harga kedelai.</li>
+<li><strong>Jamin stok dan harga pangan pokok</strong>: gula pasir langka, harga aci naik.</li>
+<li><strong>Transparansi Pasar Baru Bekasi</strong>: aliran uang sewa kios dan tagihan PBB Rp973 juta yang nyasar.</li>
+<li><strong>Tangani PHK dan awasi pengupahan</strong>: 1.218 pekerja kena PHK sepanjang 2026.</li>
+<li><strong>Hidupkan pasar dan daya beli</strong>: pasar sepi, percepatan PSEL.</li>
+</ol>
+<h3>Komisi IV (32 keluhan)</h3>
+<ol>
+<li><strong>Cairkan dana hibah Rp16 miliar</strong> untuk 2.654 guru madrasah, isu terbesar komisi ini.</li>
+<li><strong>Audit total RSUD CAM</strong>: desakan copot direktur, dugaan korupsi, pemotongan remunerasi.</li>
+<li><strong>Keselamatan dan anti perundungan di sekolah</strong>: saluran pelaporan bullying yang aman di setiap sekolah.</li>
+<li><strong>Tangani lonjakan HIV dan audit RS Anna Medika</strong> atas dugaan kelalaian cuci darah.</li>
+<li><strong>Lindungi kelompok rentan</strong>: bonus atlet disabilitas, korban puting beliung dan banjir.</li>
+</ol>
+</div>
+</section>
 </main>
 <script>
 const SB_URL="https://fgeugcaechxmmzixlqzy.supabase.co";
@@ -493,6 +538,16 @@ return `<option value="${p}">${nama}</option>`;}).join("");
 $("periode").onchange=()=>tampilkan($("periode").value);
 $("status").textContent=SEMUA.length+" data termuat";
 tampilkan(periodeList[0]);}
+function gantiTab(rekom){
+document.querySelectorAll("main > *").forEach(el=>{
+if(el.tagName==="H1"||el.classList.contains("sub")||el.id==="tabNav")return;
+el.style.display=(el.id==="rekomendasi")===rekom?"":"none";});
+$("tabDashboard").style.background=rekom?"#fff":"#1d4ed8";
+$("tabDashboard").style.color=rekom?"#1d4ed8":"#fff";
+$("tabRekomendasi").style.background=rekom?"#1d4ed8":"#fff";
+$("tabRekomendasi").style.color=rekom?"#fff":"#1d4ed8";}
+$("tabDashboard").onclick=()=>gantiTab(false);
+$("tabRekomendasi").onclick=()=>gantiTab(true);
 muat();
 </script>
 </body>
