@@ -53,9 +53,6 @@ td,th{word-wrap:break-word}
 }
 
 @media (min-width:901px){
-  #panelDapil,#panelKomisi{
-    width:calc(50% - 10px);display:inline-block;vertical-align:top}
-  #panelKomisi{margin-left:12px}
   .item p{max-width:840px}
 }
 </style>
@@ -463,6 +460,17 @@ function gambarKomisi(data){
 gambarUrgensiTuntutan(data);
 gambarKomisi(data);
 gambarTindak(data);
+if(!document.getElementById("wadahDapilKomisi")){
+  const wadah = document.createElement("div");
+  wadah.className = "grid2";
+  wadah.id = "wadahDapilKomisi";
+  const dapil = document.getElementById("panelDapil");
+  const komisi = document.getElementById("panelKomisi");
+  dapil.parentNode.insertBefore(wadah, dapil);
+  dapil.style.marginTop = "0";
+  komisi.style.marginTop = "0";
+  wadah.append(dapil, komisi);
+}
 tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
 window.scrollTo({top:0});}
