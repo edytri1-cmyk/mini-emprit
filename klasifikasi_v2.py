@@ -27,6 +27,16 @@ KATEGORI = ["banjir", "pemerintahan", "transportasi", "lingkungan",
             "infrastruktur", "keamanan", "layanan_publik",
             "kesejahteraan", "pendidikan", "kesehatan", "lainnya"]
 POLARITAS = ["keluhan", "apresiasi", "netral"]
+AKTOR = ["Wali Kota", "Wakil Wali Kota", "Pemkot Bekasi",
+         "DPRD Kota Bekasi", "BPBD", "Dinas Pemadam Kebakaran",
+         "Dinas Lingkungan Hidup", "Dinas Perhubungan",
+         "Dinas Bina Marga dan Sumber Daya Air", "Dinas Pendidikan",
+         "Dinas Kesehatan", "Disdukcapil", "Satpol PP",
+         "Camat", "Lurah", "RT/RW", "Gubernur Jawa Barat",
+         "Pemerintah Provinsi", "PLN", "PDAM", "Polisi",
+         "Pengembang Perumahan", "Warga", "Lainnya"]
+URGENSI = ["rendah", "sedang", "tinggi"]
+
 KECAMATAN = ["Bekasi Barat", "Bekasi Timur", "Bekasi Selatan",
              "Bekasi Utara", "Bantargebang", "Jati Asih",
              "Jati Sampurna", "Medan Satria", "Mustika Jaya",
@@ -47,11 +57,22 @@ Untuk setiap item bernomor, tentukan:
   berterima kasih), atau netral (informasi/pertanyaan/tidak jelas).
 - kecamatan: salah satu dari {kecamatan}, atau null jika tidak disebut
   dan tidak bisa disimpulkan dari konteks.
+- aktor: pihak yang dipuji, disalahkan, atau dimintai tanggung
+  jawab, salah satu dari {aktor}, atau null jika tidak ada.
+  Pilih yang paling spesifik disebut.
+- urgensi: hanya untuk keluhan, salah satu dari rendah, sedang,
+  tinggi. Tinggi = mengancam keselamatan, kesehatan, atau rumah
+  tidak bisa dihuni. Sedang = mengganggu aktivitas harian.
+  Rendah = keluhan ringan. Untuk apresiasi dan netral isi null.
+- tuntutan: permintaan konkret warga dalam frasa maksimal 8 kata,
+  misalnya "normalisasi kali" atau "tambah pompa air", atau null
+  jika tidak ada permintaan yang jelas.
 - alasan: satu kalimat singkat.
 
 Jawab HANYA array JSON, satu objek per item, urut sesuai nomor:
 [{{"nomor": 1, "kategori": "...", "polaritas": "...",
-   "kecamatan": null, "alasan": "..."}}]
+   "kecamatan": null, "aktor": null, "urgensi": null,
+   "tuntutan": null, "alasan": "..."}}]
 
 Item:
 {item}"""
@@ -77,6 +98,7 @@ def klasifikasi_batch(batch):
         f"{i + 1}. [Konteks: {b['konteks'] or '-'}] {b['teks'][:500]}"
         for i, b in enumerate(batch))
     prompt = PROMPT.format(kategori=", ".join(KATEGORI),
+                           aktor=", ".join(AKTOR),
                            kecamatan=", ".join(KECAMATAN),
                            item=item_teks)
     url = (f"https://generativelanguage.googleapis.com/v1beta/"
@@ -150,6 +172,11 @@ for mulai in range(0, len(antrean), UKURAN_BATCH):
             "kategori": h["kategori"],
             "polaritas": h["polaritas"],
             "kecamatan": kec if kec in KECAMATAN else None,
+            "aktor": h.get("aktor") if h.get("aktor") in AKTOR else None,
+            "urgensi": h.get("urgensi") if h["polaritas"] == "keluhan"
+                       and h.get("urgensi") in URGENSI else None,
+            "tuntutan": (h.get("tuntutan") or None) and
+                        str(h["tuntutan"])[:120],
             "alasan": (h.get("alasan") or "")[:500],
             "model": MODEL,
         })
