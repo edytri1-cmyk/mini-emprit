@@ -404,7 +404,7 @@ const KOMISI = {
   "layanan_publik": "Komisi I",
   "banjir": "Komisi II", "transportasi": "Komisi II",
   "lingkungan": "Komisi II", "infrastruktur": "Komisi II",
-  "pendidikan": "Komisi IV", "kesehatan": "Komisi IV",
+  "pendidikan": "Komisi IV", ekonomi: "Komisi III", "kesehatan": "Komisi IV",
   "kesejahteraan": "Komisi IV"
 };
 const BIDANG_KOMISI = {
@@ -422,7 +422,7 @@ function gambarKomisi(data){
     panel.style.marginTop = "12px";
     panel.innerHTML = '<h2>Keluhan per Komisi DPRD</h2>' +
       '<p class="ket">Kategori keluhan diterjemahkan ke komisi yang ' +
-      'membidangi. Komisi III belum terwakili kategori saat ini. ' +
+      'membidangi. ' +
       'Klik komisi untuk data aslinya.</p><div id="isiKomisi"></div>';
     document.getElementById("panelUrgensi").after(panel);
   }
@@ -475,10 +475,17 @@ tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, 
 urutSuka(keluhanWarga),false);
 window.scrollTo({top:0});}
 async function muat(){
-const r=await fetch(`${SB_URL}/rest/v1/v_dashboard?select=*&order=tanggal_asli.desc&limit=10000`,
+SEMUA=[];
+let offset=0;
+while(true){
+const r=await fetch(`${SB_URL}/rest/v1/v_dashboard?select=*&order=tanggal_asli.desc&limit=1000&offset=${offset}`,
 {headers:{apikey:SB_ANON}});
 if(!r.ok){$("status").textContent="Gagal memuat: "+r.status;return;}
-SEMUA=await r.json();
+const potong=await r.json();
+SEMUA=SEMUA.concat(potong);
+if(potong.length<1000)break;
+offset+=1000;
+}
 const periodeList=[...new Set(SEMUA.map(d=>d.periode))].sort().reverse();
 $("periode").innerHTML=periodeList.map(p=>{const[th,bl]=p.split("-");
 const nama=new Date(th,bl-1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
