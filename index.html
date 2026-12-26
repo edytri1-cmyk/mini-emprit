@@ -246,7 +246,119 @@ function gambarAktor(data){
 }
 
 gambarDapil(data);
+
+function normalTuntutan(t){
+  const buang = ["segera","konkret","tolong","mohon","harap","dong","ya"];
+  return t.toLowerCase().replace(/[^a-z0-9 ]/g," ")
+    .replace(/\bsungai\b/g,"kali")
+    .split(/\s+/).filter(k => k && !buang.includes(k)).join(" ");
+}
+function gambarUrgensiTuntutan(data){
+  let wadah = document.getElementById("panelUrgensi");
+  if(!wadah){
+    wadah = document.createElement("div");
+    wadah.className = "grid2";
+    wadah.id = "panelUrgensi";
+    wadah.innerHTML =
+      '<div class="panel"><h2>Urgensi Keluhan</h2>' +
+      '<p class="ket">Tinggi berarti mengancam keselamatan, kesehatan, ' +
+      'atau rumah tidak bisa dihuni. Klik untuk data aslinya.</p>' +
+      '<div id="isiUrgensi"></div></div>' +
+      '<div class="panel"><h2>Tuntutan Warga</h2>' +
+      '<p class="ket">Permintaan konkret yang disebut warga, ' +
+      'tuntutan sejenis digabungkan. Klik untuk data aslinya.</p>' +
+      '<div id="isiTuntutan"></div></div>';
+    document.getElementById("panelAktor").after(wadah);
+  }
+  const keluhan = data.filter(d => d.polaritas === "keluhan" && d.urgensi);
+  const urutan = ["tinggi","sedang","rendah"];
+  const perUrgensi = urutan
+    .map(u => [u, keluhan.filter(d => d.urgensi === u).length])
+    .filter(([, n]) => n > 0);
+  gambarBar(document.getElementById("isiUrgensi"), perUrgensi, "merah",
+    nama => tampilDaftar("Keluhan urgensi " + nama,
+      "Data asli pada periode ini, diurutkan dari jumlah suka.",
+      urutSuka(keluhan.filter(d => d.urgensi === nama))));
+
+  const bertuntutan = data.filter(d => d.tuntutan);
+  const kelompok = {};
+  for(const d of bertuntutan){
+    const kunci = normalTuntutan(d.tuntutan);
+    if(!kunci) continue;
+    kelompok[kunci] = kelompok[kunci] || [];
+    kelompok[kunci].push(d);
+  }
+  const peringkatTuntutan = Object.entries(kelompok)
+    .map(([nama, isi]) => [nama, isi.length])
+    .sort((a, b) => b[1] - a[1]).slice(0, 12);
+  gambarBar(document.getElementById("isiTuntutan"), peringkatTuntutan, "kuning",
+    nama => tampilDaftar("Tuntutan: " + nama,
+      "Data asli yang memuat tuntutan ini, diurutkan dari jumlah suka.",
+      urutSuka(kelompok[nama] || [])));
+}
+
 gambarAktor(data);
+
+const KOMISI = {
+  "pemerintahan": "Komisi I", "keamanan": "Komisi I",
+  "layanan_publik": "Komisi I",
+  "banjir": "Komisi II", "transportasi": "Komisi II",
+  "lingkungan": "Komisi II", "infrastruktur": "Komisi II",
+  "pendidikan": "Komisi IV", "kesehatan": "Komisi IV",
+  "kesejahteraan": "Komisi IV"
+};
+const BIDANG_KOMISI = {
+  "Komisi I": "Pemerintahan dan Hukum",
+  "Komisi II": "Pembangunan dan Lingkungan Hidup",
+  "Komisi III": "Ekonomi, Keuangan, Pendapatan Daerah",
+  "Komisi IV": "Pendidikan, Kesehatan, Sosial, Kesejahteraan"
+};
+function gambarKomisi(data){
+  let panel = document.getElementById("panelKomisi");
+  if(!panel){
+    panel = document.createElement("div");
+    panel.className = "panel";
+    panel.id = "panelKomisi";
+    panel.style.marginTop = "12px";
+    panel.innerHTML = '<h2>Keluhan per Komisi DPRD</h2>' +
+      '<p class="ket">Kategori keluhan diterjemahkan ke komisi yang ' +
+      'membidangi. Komisi III belum terwakili kategori saat ini. ' +
+      'Klik komisi untuk data aslinya.</p><div id="isiKomisi"></div>';
+    document.getElementById("panelUrgensi").after(panel);
+  }
+  const keluhan = data.filter(d => d.polaritas === "keluhan" && KOMISI[d.kategori]);
+  const perKomisi = {};
+  for(const d of keluhan){
+    const k = KOMISI[d.kategori];
+    perKomisi[k] = perKomisi[k] || {total:0, kategori:{}};
+    perKomisi[k].total++;
+    perKomisi[k].kategori[d.kategori] =
+      (perKomisi[k].kategori[d.kategori] || 0) + 1;
+  }
+  const urut = Object.entries(perKomisi).sort((a,b) => b[1].total - a[1].total);
+  const maks = urut.length ? urut[0][1].total : 1;
+  document.getElementById("isiKomisi").innerHTML = urut.map(([nama, v]) => {
+    const rincian = Object.entries(v.kategori)
+      .sort((a,b) => b[1] - a[1])
+      .map(([kat, n]) => kat.replaceAll("_"," ") + " " + n).join(", ");
+    return '<div class="baris" data-komisi="' + nama + '" title="Klik untuk detail" ' +
+      'style="grid-template-columns:280px 1fr 60px">' +
+      '<span class="nama">' + nama + ' <small style="color:#5b6774">' +
+      BIDANG_KOMISI[nama] + '<br>' + rincian + '</small></span>' +
+      '<span class="rel"><span class="isi biru" style="display:block;width:' +
+      Math.max(2, v.total/maks*100) + '%"></span></span>' +
+      '<span class="nilai">' + v.total + '</span></div>';
+  }).join("") || "<p>Tidak ada keluhan terkategori pada periode ini.</p>";
+  panel.querySelectorAll(".baris").forEach(b => b.onclick = () => {
+    const nama = b.dataset.komisi;
+    tampilDaftar(nama + " (" + BIDANG_KOMISI[nama] + ")",
+      "Keluhan pada bidang komisi ini, diurutkan dari jumlah suka.",
+      urutSuka(keluhan.filter(d => KOMISI[d.kategori] === nama)));
+  });
+}
+
+gambarUrgensiTuntutan(data);
+gambarKomisi(data);
 tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
 window.scrollTo({top:0});}
