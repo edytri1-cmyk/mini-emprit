@@ -195,6 +195,64 @@ function dapilDari(kecamatan){
   if(!kecamatan) return null;
   return DAPIL[kecamatan.toLowerCase().replace(/[^a-z]/g,"")] || null;
 }
+
+function gambarTindak(data){
+  let panel = document.getElementById("panelTindak");
+  if(!panel){
+    panel = document.createElement("div");
+    panel.className = "panel";
+    panel.id = "panelTindak";
+    panel.style.marginTop = "12px";
+    panel.innerHTML = "<h2>Jejak Tindak Lanjut</h2>" +
+      '<p class="ket">Apakah keluhan mereda karena ditangani, atau ' +
+      "karena warga lelah? Respon tercatat dari pemberitaan dan kanal " +
+      "resmi, nada lanjutan dari suara warga sesudahnya.</p>" +
+      '<div id="isiTindak"></div>';
+    const acuan = document.getElementById("panelKomisi") ||
+      document.getElementById("kecamatan").closest(".panel");
+    acuan.parentNode.after(panel);
+  }
+  const per = {};
+  for(const d of data){
+    if(!d.kategori || d.kategori === "lainnya") continue;
+    const a = per[d.kategori] = per[d.kategori] ||
+      {keluhan:0, janji:0, tindakan:0, selesai:0, klarifikasi:0,
+       membaik:0, masih:0, pasrah:0};
+    if(d.polaritas === "keluhan" && d.suara === "warga") a.keluhan++;
+    if(d.respon && a[d.respon] !== undefined) a[d.respon]++;
+    if(d.nada_lanjutan === "membaik") a.membaik++;
+    if(d.nada_lanjutan === "masih_bermasalah") a.masih++;
+    if(d.nada_lanjutan === "pasrah") a.pasrah++;
+  }
+  const baris = Object.entries(per)
+    .filter(([,a]) => a.keluhan > 0 || a.tindakan > 0 || a.janji > 0)
+    .sort((x,y) => y[1].keluhan - x[1].keluhan).slice(0,6);
+  document.getElementById("isiTindak").innerHTML = baris.map(([kat,a]) => {
+    const respon = a.janji + a.tindakan + a.selesai + a.klarifikasi;
+    let vonis = "Dipantau", warna = "#8a6d3b";
+    if(respon === 0){ vonis = "Belum ada respon tercatat"; warna = "#b03a2e"; }
+    else if(a.selesai > 0 && a.membaik >= a.masih){
+      vonis = "Ditangani, warga membaik"; warna = "#1e8449"; }
+    else if(a.pasrah >= 5 && a.pasrah > a.membaik){
+      vonis = "Warga mulai pasrah"; warna = "#b03a2e"; }
+    else if(a.tindakan > 0 && a.masih > a.membaik){
+      vonis = "Ada tindakan, warga belum merasa membaik"; warna = "#ca6f1e"; }
+    else if(a.janji > 0 && a.tindakan === 0){
+      vonis = "Baru janji"; warna = "#ca6f1e"; }
+    return '<div style="padding:10px 0;border-bottom:1px solid #eee">' +
+      '<div style="display:flex;justify-content:space-between;gap:10px">' +
+      '<b style="text-transform:capitalize">' +
+      kat.replaceAll("_"," ") + "</b>" +
+      '<b style="color:' + warna + ';text-align:right">' + vonis + "</b></div>" +
+      "<small>Keluhan warga " + a.keluhan + " &middot; Janji " + a.janji +
+      " &middot; Tindakan " + a.tindakan + " &middot; Selesai " + a.selesai +
+      " &middot; Klarifikasi " + a.klarifikasi + "<br>" +
+      "Nada warga sesudahnya: membaik " + a.membaik +
+      ", masih bermasalah " + a.masih + ", pasrah " + a.pasrah +
+      "</small></div>";
+  }).join("") || "<p>Belum ada data tindak lanjut pada periode ini.</p>";
+}
+
 function gambarDapil(data){
   let panel = document.getElementById("panelDapil");
   if(!panel){
@@ -378,6 +436,7 @@ function gambarKomisi(data){
 
 gambarUrgensiTuntutan(data);
 gambarKomisi(data);
+gambarTindak(data);
 tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
 window.scrollTo({top:0});}
