@@ -207,7 +207,25 @@ function gambarTindak(data){
       '<p class="ket">Apakah keluhan mereda karena ditangani, atau ' +
       "karena warga lelah? Respon tercatat dari pemberitaan dan kanal " +
       "resmi, nada lanjutan dari suara warga sesudahnya.</p>" +
-      '<div id="isiTindak"></div>';
+      '<div id="isiTindak"></div>' +
+      '<details style="margin-top:10px"><summary ' +
+      'style="cursor:pointer;color:#5b6774">Dasar vonis</summary>' +
+      '<small style="color:#5b6774;line-height:1.6">' +
+      'Belum ada respon tercatat: janji, tindakan, selesai, dan ' +
+      'klarifikasi semuanya nol.<br>' +
+      'Ditangani, warga membaik: ada respon berstatus selesai dan ' +
+      'nada membaik warga sama atau lebih banyak dari masih ' +
+      'bermasalah.<br>' +
+      'Warga mulai pasrah: nada pasrah minimal 5 dan lebih banyak ' +
+      'dari nada membaik.<br>' +
+      'Ada tindakan, warga belum merasa membaik: ada tindakan ' +
+      'tercatat, tetapi nada masih bermasalah lebih banyak dari ' +
+      'membaik.<br>' +
+      'Baru janji: ada janji, belum ada tindakan.<br>' +
+      'Dipantau: ada respon, tetapi polanya belum masuk kategori ' +
+      'di atas.<br>' +
+      'Vonis membaca total satu periode, belum urutan waktunya.' +
+      '</small></details>';
     const acuan = document.getElementById("panelKomisi") ||
       document.getElementById("kecamatan").closest(".panel");
     acuan.after(panel);
