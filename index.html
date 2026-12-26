@@ -117,7 +117,7 @@ if(gulir)$("judulDaftar").scrollIntoView({behavior:"smooth"});}
 function tampilkan(periode){
 const data=SEMUA.filter(d=>d.periode===periode);
 const warga=data.filter(d=>d.suara==="warga"),resmi=data.filter(d=>d.suara==="resmi");
-const artikel=data.filter(d=>d.jenis==="artikel");
+const artikel=data.filter(d=>d.suara==="media");
 const keluhanWarga=warga.filter(d=>d.polaritas==="keluhan");
 const apresiasiWarga=warga.filter(d=>d.polaritas==="apresiasi");
 const netralWarga=warga.filter(d=>d.polaritas==="netral");
@@ -127,7 +127,7 @@ const kartuData=[[data.length,"data terklasifikasi","Semua Data",urutBaru(data)]
 [apresiasiWarga.length,"apresiasi warga","Apresiasi Warga",urutSuka(apresiasiWarga)],
 [netralWarga.length,"netral warga","Netral Warga",urutSuka(netralWarga)],
 [resmi.length,"kanal resmi","Kanal Resmi",urutSuka(resmi)],
-[artikel.length,"artikel media","Artikel Media",urutBaru(artikel)]];
+[artikel.length,"konten media","Konten Media",urutBaru(artikel)]];
 $("kartu").innerHTML=kartuData.map(([a,l],i)=>`<div class="kartu" data-i="${i}" title="Klik untuk detail">
 <div class="angka">${a}</div><div class="label">${l}</div></div>`).join("");
 $("kartu").querySelectorAll(".kartu").forEach(k=>k.onclick=()=>{
