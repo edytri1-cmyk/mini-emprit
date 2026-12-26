@@ -32,6 +32,25 @@ td.klik:hover{background:#f2f5f8;color:#123a5f;text-decoration:underline}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef2f7;text-transform:capitalize}
 .item p{margin:0 0 4px;line-height:1.5}.item small{color:#5b6774}
 a{color:#123a5f;text-decoration:none}a:hover{text-decoration:underline}
+
+*{box-sizing:border-box}
+body{overflow-x:hidden}
+.panel{overflow:hidden}
+table{table-layout:fixed}
+td,th{word-wrap:break-word}
+@media (max-width:640px){
+  main{padding:16px 10px}
+  h1{font-size:22px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kartu-baris{grid-template-columns:1fr 1fr}
+  .panel{padding:12px}
+  table{font-size:12.5px}
+  td,th{padding:6px 3px}
+  .baris{grid-template-columns:105px 1fr 42px !important;font-size:13px}
+  #panelDapil .baris,#panelKomisi .baris{
+    grid-template-columns:150px 1fr 72px !important}
+  .baris .nama small{display:block;line-height:1.35}
+}
 </style>
 </head>
 <body>
