@@ -1,0 +1,46 @@
+﻿name: Rekomendasi dan Radar
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+    - cron: "30 0 15 * *"
+  workflow_dispatch:
+    inputs:
+      tugas:
+        description: "Pilih tugas"
+        type: choice
+        options: [radar, rekomendasi]
+        default: radar
+
+jobs:
+  radar:
+    if: github.event.schedule == '0 0 * * *' || inputs.tugas == 'radar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Jalankan radar isu
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python radar_isu.py
+
+  rekomendasi:
+    if: github.event.schedule == '30 0 15 * *' || inputs.tugas == 'rekomendasi'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Buat rekomendasi bulanan
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python buat_rekomendasi.py
