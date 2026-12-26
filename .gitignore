@@ -9,3 +9,15 @@ dashboard*.html
 ringkasan_komisi.txt
 __pycache__/
 .env
+*.csv
+log.txt
+*_v0*.py
+*_v1*.py
+backfill*.py
+reset_*.py
+dedup_massal.py
+intip_data.py
+buat_dashboard.py
+migrasi_csv_ke_supabase.py
+klasifikasi_cepat.py
+tempel_qr.py
