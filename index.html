@@ -201,7 +201,7 @@ urutSuka(resmi.filter(d=>d.polaritas===b.dataset.pol))));
 gambarBar($("kanalResmi"),peringkat(apresiasiResmi,"kategori"),"biru",klikKategori(apresiasiResmi,"Apresiasi kanal resmi"));
 const perTanggal={};
 for(const d of data){const tgl=d.tanggal_asli.slice(0,10);
-perTanggal[tgl]=perTanggal[tgl]||{keluhan:0,apresiasi:0,netral:0};perTanggal[tgl][d.polaritas]++;}
+const _pol=["keluhan","apresiasi","netral"].includes(d.polaritas)?d.polaritas:"netral";perTanggal[tgl]=perTanggal[tgl]||{keluhan:0,apresiasi:0,netral:0};perTanggal[tgl][_pol]++;}
 const tanggalList=Object.keys(perTanggal).sort();
 const warnaGaris={keluhan:"#d9534f",apresiasi:"#3da35d",netral:"#8a97a5"};
 if(grafikTren)grafikTren.destroy();
