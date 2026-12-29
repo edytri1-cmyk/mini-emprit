@@ -18,7 +18,8 @@ PERIODE = date.today().strftime("%Y-%m")
 print("Menyegarkan ringkasan komisi...")
 subprocess.run([sys.executable, "ringkasan_komisi.py"],
                check=True, capture_output=True, text=True,
-               encoding="utf-8")
+               encoding="utf-8", errors="replace",
+               env={**os.environ, "PYTHONIOENCODING": "utf-8"})
 ringkasan = open("ringkasan_komisi.txt", encoding="utf-8").read()
 # Pangkas baris tuntutan yang sangat panjang agar prompt hemat
 baris = []
