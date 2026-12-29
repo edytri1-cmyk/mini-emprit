@@ -74,6 +74,12 @@ td,th{word-wrap:break-word}
 
 #panelYoutube .tabel-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;}
 @media(max-width:640px){#panelYoutube table{min-width:460px;}#panelYoutube th,#panelYoutube td{white-space:nowrap;font-size:12px;padding:6px 8px;}}
+
+#wadahMediaYoutube{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;}
+#wadahMediaYoutube > .panel{min-width:0;max-width:100%;}
+@media(max-width:720px){
+  #wadahMediaYoutube{grid-template-columns:minmax(0,1fr);}
+}
 </style>
 </head>
 <body>
@@ -102,14 +108,18 @@ untuk melihat data aslinya.</p>
 <p class="ket">Jumlah data per tanggal menurut polaritas. Klik titiknya untuk melihat data hari itu.</p>
 <div style="position:relative;height:min(38vw,300px);min-height:200px"><canvas id="gTren"></canvas></div>
 </div>
-<div class="grid2">
+<div class="grid2" id="wadahMediaYoutube" style="margin-top:12px">
 <div class="panel"><h2>Konteks Media Lokal</h2><p class="ket">Klik nama media atau angkanya untuk detail artikel.</p><div id="mediaLokal"></div></div>
-<div class="panel"><h2>Sebaran Kecamatan</h2><p class="ket">Dari penyebutan lokasi. Sebagian terwarisi dari konteks video.</p><div id="kecamatan"></div></div>
-</div>
-<div class="panel" id="panelYoutube" style="margin-top:12px">
+<div class="panel" id="panelYoutube" >
 <h2>Rekapitulasi Kanal YouTube</h2>
 <p class="ket">Klik nama kanal atau angka polaritas untuk melihat data aslinya.</p>
 <div class="tabel-scroll"><div id="kanalYoutube"></div></div>
+</div>
+<div class="grid2" style="margin-top:12px">
+<div class="panel"><h2>Sebaran Kecamatan</h2><p class="ket">Dari penyebutan lokasi. Sebagian terwarisi dari konteks video.</p><div id="kecamatan"></div>
+</div>
+</div>
+
 </div>
 <div class="panel" style="margin-top:12px">
 <h2 id="judulDaftar">Keluhan Warga Paling Disukai</h2>
