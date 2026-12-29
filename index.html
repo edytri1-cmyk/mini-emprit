@@ -55,6 +55,13 @@ td,th{word-wrap:break-word}
 @media (min-width:901px){
   .item p{max-width:840px}
 }
+
+#panelGmaps .tabel-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;}
+#panelGmaps table{width:100%;border-collapse:collapse;}
+@media(max-width:640px){
+  #panelGmaps table{min-width:460px;}
+  #panelGmaps th,#panelGmaps td{white-space:nowrap;font-size:13px;padding:6px 8px;}
+}
 </style>
 </head>
 <body>
@@ -98,8 +105,8 @@ untuk melihat data aslinya.</p>
 <p class="ket" id="ketGmaps">Ringkasan ulasan & keluhan instansi dari Google Maps. Keluhan GMAPS ikut dihitung dalam total keluhan & komisi, namun dikecualikan dari Radar Isu Viral.</p>
 <div class="kartu-baris" id="kartuGmaps"></div>
 <div class="grid2" style="margin-top:8px">
-<div><h3>Peringkat Instansi (Keluhan ? Apresiasi ? Total)</h3><div id="gmapsInstansi"></div></div>
-<div><h3>Sebaran Rating per Instansi</h3><div id="gmapsRating"></div></div>
+<div><h3>Peringkat Instansi (Keluhan ? Apresiasi ? Total)</h3><div class="tabel-scroll"><div id="gmapsInstansi"></div></div></div>
+<div><h3>Sebaran Rating per Instansi</h3><div class="tabel-scroll"><div id="gmapsRating"></div></div></div>
 </div>
 </div>
 </section>
