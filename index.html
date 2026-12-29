@@ -98,8 +98,8 @@ untuk melihat data aslinya.</p>
 <p class="ket" id="ketGmaps">Ringkasan ulasan & keluhan instansi dari Google Maps. Keluhan GMAPS ikut dihitung dalam total keluhan & komisi, namun dikecualikan dari Radar Isu Viral.</p>
 <div class="kartu-baris" id="kartuGmaps"></div>
 <div class="grid2" style="margin-top:8px">
-<div><h3>Peringkat Instansi / Lokasi</h3><div id="gmapsInstansi"></div></div>
-<div><h3>Sebaran Rating (dari konteks)</h3><div id="gmapsRating"></div></div>
+<div><h3>Peringkat Instansi (Keluhan ? Apresiasi ? Total)</h3><div id="gmapsInstansi"></div></div>
+<div><h3>Sebaran Rating per Instansi</h3><div id="gmapsRating"></div></div>
 </div>
 </div>
 </section>
@@ -538,18 +538,54 @@ $("kartuGmaps").innerHTML=kData.map(([a,l],i)=>`<div class="kartu" data-i="${i}"
 <div class="angka">${a}</div><div class="label">${l}</div></div>`).join("");
 $("kartuGmaps").querySelectorAll(".kartu").forEach(k=>k.onclick=()=>{
 const[,,judul,isi]=kData[k.dataset.i];tampilDaftar(judul,"Data ulasan Google Maps pada periode ini.",isi);});
+
 const perInst={};
-for(const d of g){const k=namaInstansiGmaps(d);perInst[k]=(perInst[k]||0)+1;}
-const instList=Object.entries(perInst).sort((a,b)=>b[1]-a[1]).slice(0,10);
-gambarBar($("gmapsInstansi"),instList,"biru",nama=>
-tampilDaftar("GMAPS: "+nama,"Ulasan Google Maps untuk instansi ini.",urutBaru(g.filter(d=>namaInstansiGmaps(d)===nama))));
-const perRat={};
-for(const r of ratings){const k="Bintang "+Math.round(r);perRat[k]=(perRat[k]||0)+1;}
-const ratList=Object.entries(perRat).sort((a,b)=>b[0].localeCompare(a[0]));
-gambarBar($("gmapsRating"),ratList,"kuning",nama=>{
-const target=Number(nama.replace("Bintang ",""));
-tampilDaftar("GMAPS "+nama,"Ulasan Google Maps dengan rating "+target+"/5.",
-urutBaru(g.filter(d=>Math.round(parseRating(d))===target)));});
+for(const d of g){
+  const inst=namaInstansiGmaps(d);
+  if(!perInst[inst]) perInst[inst]={keluhan:0,apresiasi:0,netral:0,total:0,stars:{1:0,2:0,3:0,4:0,5:0},sumRat:0,cntRat:0};
+  const row=perInst[inst];
+  row.total++;
+  if(d.polaritas==="keluhan")row.keluhan++;
+  else if(d.polaritas==="apresiasi")row.apresiasi++;
+  else row.netral++;
+  const r=parseRating(d);
+  if(r!==null){
+    const b=Math.min(5,Math.max(1,Math.round(r)));
+    row.stars[b]++;row.sumRat+=r;row.cntRat++;
+  }
+}
+
+const instSorted=Object.entries(perInst).sort((a,b)=>(b[1].keluhan-a[1].keluhan)||(b[1].total-a[1].total));
+$("gmapsInstansi").innerHTML=instSorted.length
+?`<table><tr><th>Instansi</th><th class="angka">Keluhan</th><th class="angka">Apresiasi</th><th class="angka">Total</th></tr>`+
+instSorted.map(([nama,v])=>`<tr>
+<td>${aman(nama)}</td>
+<td class="angka klik" data-inst="${aman(nama)}" data-pol="keluhan" style="color:#b03a2e">${v.keluhan}</td>
+<td class="angka klik" data-inst="${aman(nama)}" data-pol="apresiasi" style="color:#1e8449">${v.apresiasi}</td>
+<td class="angka klik" data-inst="${aman(nama)}" data-pol="">${v.total}</td></tr>`).join("")+`</table>`
+:"<p>Tidak ada data GMAPS.</p>";
+
+$("gmapsInstansi").querySelectorAll("[data-inst]").forEach(el=>el.onclick=()=>{
+  const inst=el.dataset.inst,pol=el.dataset.pol;
+  const sub=g.filter(d=>namaInstansiGmaps(d)===inst&&(!pol||d.polaritas===pol));
+  tampilDaftar("GMAPS "+inst+(pol?" ? "+pol:""),"Ulasan Google Maps sesuai filter.",urutBaru(sub));
+});
+
+const ratSorted=Object.entries(perInst).sort((a,b)=>b[1].total-a[1].total);
+$("gmapsRating").innerHTML=ratSorted.length
+?`<table><tr><th>Instansi</th><th class="angka">?5</th><th class="angka">?4</th><th class="angka">?3</th><th class="angka">?2</th><th class="angka">?1</th><th class="angka">Rata?</th></tr>`+
+ratSorted.map(([nama,v])=>{
+  const avgInst=v.cntRat?(v.sumRat/v.cntRat).toFixed(2):"-";
+  const sel=[5,4,3,2,1].map(b=>`<td class="angka klik" data-rinst="${aman(nama)}" data-star="${b}">${v.stars[b]}</td>`).join("");
+  return `<tr><td>${aman(nama)}</td>${sel}<td class="angka">${avgInst}</td></tr>`;
+}).join("")+`</table>`
+:"<p>Tidak ada data rating GMAPS.</p>";
+
+$("gmapsRating").querySelectorAll("[data-rinst]").forEach(el=>el.onclick=()=>{
+  const inst=el.dataset.rinst,star=Number(el.dataset.star);
+  const sub=g.filter(d=>namaInstansiGmaps(d)===inst&&Math.round(parseRating(d))===star);
+  tampilDaftar("GMAPS "+inst+" ? Bintang "+star,"Ulasan Google Maps dengan rating "+star+"/5.",urutBaru(sub));
+});
 }
 gambarGmaps(data);
 gambarRadar(periode);
