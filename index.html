@@ -507,6 +507,11 @@ function gambarKomisi(data){
 }
 
 gambarUrgensiTuntutan(data);
+{
+  const _pg = document.getElementById("panelGmaps");
+  const _pu = document.getElementById("panelUrgensi");
+  if (_pg && _pu) _pu.after(_pg);
+}
 gambarKomisi(data);
 gambarTindak(data);
 if(!document.getElementById("wadahDapilKomisi")){
