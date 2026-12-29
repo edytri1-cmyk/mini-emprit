@@ -20,7 +20,7 @@ offset = 0
 while True:
     r = requests.get(f"{SB_URL}/rest/v1/v_dashboard",
                      headers={"apikey": SB_KEY},
-                     params={"select": "periode,tanggal_asli,kategori,"
+                     params={"select": "periode,tanggal_asli,kategori,jenis,"
                                        "polaritas,urgensi,suara,asal,"
                                        "kecamatan,teks,konteks,suka",
                              "limit": "1000", "offset": str(offset)})
@@ -33,6 +33,9 @@ while True:
 terbaru = max(d["tanggal_asli"][:10] for d in semua)
 batas = (date.fromisoformat(terbaru) - timedelta(days=7)).isoformat()
 keluhan = [d for d in semua if d["polaritas"] == "keluhan"
+           and d.get("jenis") != "ulasan_gmaps"
+           and "gmaps" not in (d.get("konteks") or "").lower()
+           and "gmaps" not in (d.get("asal") or "").lower()
            and d["tanggal_asli"][:10] >= batas]
 print(f"Jendela {batas} s.d. {terbaru}: {len(keluhan)} keluhan")
 
