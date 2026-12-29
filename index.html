@@ -1246,5 +1246,97 @@ body[data-active-tab="radar"] [data-dashboard-only="1"] {
 })();
 </script>
 
+
+<style id="pair-warga-resmi-css">
+@media (min-width: 821px) {
+  .pair-grid-2x2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    align-items: start !important;
+    margin: 0 0 12px 0 !important;
+  }
+  .pair-grid-2x2 > .panel {
+    margin: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+</style>
+
+
+<script id="pair-warga-resmi-hook">
+(function () {
+  function findPanelByHeading(reText) {
+    const main = document.querySelector("main");
+    if (!main) return null;
+    for (const h of main.querySelectorAll("h2, h3")) {
+      if (reText.test((h.textContent || "").trim())) {
+        return h.closest(".panel");
+      }
+    }
+    return null;
+  }
+
+  function arrangeWargaAndResmi() {
+    if (window.innerWidth <= 820) return;
+    const main = document.querySelector("main");
+    if (!main) return;
+
+    const pKeluhan = findPanelByHeading(/^keluhan warga$/i);
+    const pApresiasi = findPanelByHeading(/^apresiasi warga$/i);
+    const pResmi = document.getElementById("panelKanalResmi") || findPanelByHeading(/^suara di kanal resmi$/i);
+    const pKatResmi = document.getElementById("panelKategoriResmi") || findPanelByHeading(/^kategori apresiasi di kanal resmi$/i);
+
+    if (!pKeluhan || !pApresiasi || !pResmi || !pKatResmi) return;
+
+    let grid = document.getElementById("gridWargaResmi2x2");
+    if (!grid) {
+      grid = document.createElement("div");
+      grid.id = "gridWargaResmi2x2";
+      grid.className = "pair-grid-2x2";
+      pKeluhan.parentNode.insertBefore(grid, pKeluhan);
+    }
+
+    const desired = [pKeluhan, pApresiasi, pResmi, pKatResmi];
+    for (const panel of desired) {
+      if (panel.parentElement !== grid) {
+        grid.appendChild(panel);
+      }
+    }
+
+    // Bersihkan wadah masonry yang kosong akibat pemindahan
+    main.querySelectorAll(".masonry-dashboard").forEach((w) => {
+      if (!w.children.length) w.remove();
+    });
+  }
+
+  const run = () => {
+    arrangeWargaAndResmi();
+    setTimeout(arrangeWargaAndResmi, 200);
+    setTimeout(arrangeWargaAndResmi, 800);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  window.addEventListener("load", run);
+  window.addEventListener("resize", () => setTimeout(arrangeWargaAndResmi, 200));
+
+  const main = document.querySelector("main");
+  if (main && typeof MutationObserver !== "undefined") {
+    let t = null;
+    const obs = new MutationObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(arrangeWargaAndResmi, 150);
+    });
+    obs.observe(main, { childList: true, subtree: true });
+  }
+})();
+</script>
+
 </body>
 </html>
