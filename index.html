@@ -92,6 +92,18 @@ untuk melihat data aslinya.</p>
 <p class="ket" id="ketDaftar"></p><div id="daftar"></div>
 </div>
 
+<section id="panelGmaps" style="margin-top:12px">
+<div class="panel">
+<h2>Evaluasi Ulasan Google Maps (Instansi)</h2>
+<p class="ket" id="ketGmaps">Ringkasan ulasan & keluhan instansi dari Google Maps. Keluhan GMAPS ikut dihitung dalam total keluhan & komisi, namun dikecualikan dari Radar Isu Viral.</p>
+<div class="kartu-baris" id="kartuGmaps"></div>
+<div class="grid2" style="margin-top:8px">
+<div><h3>Peringkat Instansi / Lokasi</h3><div id="gmapsInstansi"></div></div>
+<div><h3>Sebaran Rating (dari konteks)</h3><div id="gmapsRating"></div></div>
+</div>
+</div>
+</section>
+
 <section id="rekomendasi" style="display:none">
 <div class="panel">
 <h2>Top 5 Rekomendasi per Komisi</h2>
@@ -117,6 +129,9 @@ untuk melihat data aslinya.</p>
 const SB_URL="https://fgeugcaechxmmzixlqzy.supabase.co";
 const SB_ANON="sb_publishable_NNAVo26kuETB6mmO5VhV5g_WUyZGZ0o";
 let SEMUA=[],grafikTren=null;
+const isGmaps=d=>d.jenis==="ulasan_gmaps"||/\bgmaps\b/i.test(d.konteks||"")||/\bgmaps\b/i.test(d.asal||"");
+const parseRating=d=>{const m=(d.konteks||"").match(/Rating:\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*5/i);return m?parseFloat(m[1]):null;};
+const namaInstansiGmaps=d=>{const m=(d.konteks||"").match(/GMAPS\s*\|\s*[^|]+\|\s*([^|]+)/i);return m?m[1].trim():(d.kecamatan||d.asal||"Instansi GMAPS");};
 const $=id=>document.getElementById(id);
 const aman=t=>(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const urutSuka=d=>[...d].sort((a,b)=>b.suka-a.suka);
@@ -153,7 +168,7 @@ function tampilkan(periode){
 const data=SEMUA.filter(d=>d.periode===periode);
 const warga=data.filter(d=>d.suara==="warga"),resmi=data.filter(d=>d.suara==="resmi");
 const artikel=data.filter(d=>d.suara==="media");
-const keluhanWarga=warga.filter(d=>d.polaritas==="keluhan");
+const keluhanWarga=data.filter(d=>d.polaritas==="keluhan"&&(d.suara==="warga"||isGmaps(d)));
 const apresiasiWarga=warga.filter(d=>d.polaritas==="apresiasi");
 const netralWarga=warga.filter(d=>d.polaritas==="netral");
 const apresiasiResmi=resmi.filter(d=>d.polaritas==="apresiasi");
@@ -460,7 +475,7 @@ function gambarKomisi(data){
       'Klik komisi untuk data aslinya.</p><div id="isiKomisi"></div>';
     document.getElementById("panelUrgensi").after(panel);
   }
-  const keluhan = data.filter(d => d.polaritas === "keluhan" && KOMISI[d.kategori]);
+  const keluhan = data.filter(d => d.polaritas === "keluhan" && (d.suara === "warga" || d.suara === "media" || isGmaps(d)) && KOMISI[d.kategori]);
   const perKomisi = {};
   for(const d of keluhan){
     const k = KOMISI[d.kategori];
@@ -507,6 +522,36 @@ if(!document.getElementById("wadahDapilKomisi")){
 }
 tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
+function gambarGmaps(data){
+const g=data.filter(isGmaps);
+const kel=g.filter(d=>d.polaritas==="keluhan");
+const apr=g.filter(d=>d.polaritas==="apresiasi");
+const ratings=g.map(parseRating).filter(x=>x!==null);
+const avg=ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(2):"-";
+const kData=[
+[g.length,"total ulasan GMAPS","Semua Ulasan GMAPS",urutBaru(g)],
+[kel.length,"keluhan GMAPS","Keluhan GMAPS",urutSuka(kel)],
+[apr.length,"apresiasi GMAPS","Apresiasi GMAPS",urutSuka(apr)],
+[avg,"rata-rata rating /5","Ulasan GMAPS Ber-rating",urutBaru(g.filter(d=>parseRating(d)!==null))]
+];
+$("kartuGmaps").innerHTML=kData.map(([a,l],i)=>`<div class="kartu" data-i="${i}" title="Klik untuk detail">
+<div class="angka">${a}</div><div class="label">${l}</div></div>`).join("");
+$("kartuGmaps").querySelectorAll(".kartu").forEach(k=>k.onclick=()=>{
+const[,,judul,isi]=kData[k.dataset.i];tampilDaftar(judul,"Data ulasan Google Maps pada periode ini.",isi);});
+const perInst={};
+for(const d of g){const k=namaInstansiGmaps(d);perInst[k]=(perInst[k]||0)+1;}
+const instList=Object.entries(perInst).sort((a,b)=>b[1]-a[1]).slice(0,10);
+gambarBar($("gmapsInstansi"),instList,"biru",nama=>
+tampilDaftar("GMAPS: "+nama,"Ulasan Google Maps untuk instansi ini.",urutBaru(g.filter(d=>namaInstansiGmaps(d)===nama))));
+const perRat={};
+for(const r of ratings){const k="Bintang "+Math.round(r);perRat[k]=(perRat[k]||0)+1;}
+const ratList=Object.entries(perRat).sort((a,b)=>b[0].localeCompare(a[0]));
+gambarBar($("gmapsRating"),ratList,"kuning",nama=>{
+const target=Number(nama.replace("Bintang ",""));
+tampilDaftar("GMAPS "+nama,"Ulasan Google Maps dengan rating "+target+"/5.",
+urutBaru(g.filter(d=>Math.round(parseRating(d))===target)));});
+}
+gambarGmaps(data);
 gambarRadar(periode);
 window.scrollTo({top:0});}
 function hitungViral(data){
@@ -523,7 +568,7 @@ for(const x of daftar)x.skor=Math.round(
 40*x.postingan/maks("postingan")+30*x.komentar/maks("komentar")+30*x.suka/maks("suka"));
 return daftar.sort((a,b)=>b.skor-a.skor);}
 function gambarRadar(periode){
-const keluhan=SEMUA.filter(d=>d.jenis==="komentar"&&d.suara==="warga"&&d.polaritas==="keluhan");
+const keluhan=SEMUA.filter(d=>d.jenis==="komentar"&&!isGmaps(d)&&d.suara==="warga"&&d.polaritas==="keluhan");
 const bulanIni=keluhan.filter(d=>d.periode===periode);
 const fmt=t=>t.toLocaleDateString("sv-SE");
 const geser=(tgl,n)=>{const t=new Date(tgl+"T00:00:00");t.setDate(t.getDate()+n);return fmt(t);};
@@ -571,7 +616,7 @@ tampilkan(periodeList[0]);}
 function gantiTab(tab){
 document.querySelectorAll("main > *").forEach(el=>{
 if(el.tagName==="H1"||el.classList.contains("sub")||el.id==="tabNav"||el.id==="barisPeriode")return;
-const milik = el.id==="rekomendasi" ? "rekomendasi" : el.id==="radar" ? "radar" : "dashboard";
+const milik = el.id==="rekomendasi" ? "rekomendasi" : el.id==="radar" ? "radar" : el.id==="panelGmaps" ? "dashboard" : "dashboard";
 el.style.display = milik===tab ? "" : "none";});
 for(const [id,nama] of [["tabDashboard","dashboard"],["tabRekomendasi","rekomendasi"],["tabRadar","radar"]]){
 $(id).style.background = tab===nama ? "#1d4ed8" : "#fff";
