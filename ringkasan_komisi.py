@@ -62,6 +62,13 @@ for komisi in sorted(per_komisi):
         teks = (d["teks"] or "").replace("\n", " ")[:160]
         baris.append(f"- [{d['kategori']}, suka {d['suka']}, "
                      f"{d['kecamatan']}] {teks}")
+    gmaps_kel = [d for d in keluhan if d.get("jenis") == "ulasan_gmaps" or "gmaps" in (d.get("konteks") or "").lower()]
+    if gmaps_kel:
+        baris.append("Contoh keluhan GMAPS:")
+        for d in gmaps_kel[:2]:
+            teks = (d["teks"] or "").replace("\n", " ")[:140]
+            k = (d.get("konteks") or "").replace("\n", " ")[:90]
+            baris.append(f"- [GMAPS, {d['kategori']}, {d['kecamatan']}] {teks} ({k})")
 
 baris.append(f"\n=== Keluhan tanpa komisi: {len(tanpa_komisi)} ===")
 baris.append(str(Counter(d["kategori"] for d in tanpa_komisi).most_common()))
