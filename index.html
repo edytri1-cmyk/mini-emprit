@@ -641,6 +641,51 @@ gambarKomisi(data);
 }
 gambarTindak(data);
 {
+  const findPanelByTitle = (txt) => {
+    const h = Array.from(document.querySelectorAll("h2, h3")).find(el => el.textContent.includes(txt));
+    return h ? h.closest(".panel, section") : null;
+  };
+  const targets = [
+    document.querySelector("#gTren")?.closest(".panel, section"),
+    findPanelByTitle("Jejak Tindak Lanjut"),
+    document.querySelector("#judulDaftar")?.closest(".panel, section"),
+  ].filter(Boolean);
+
+  for (const el of targets) {
+    el.classList.add("panel-full-desktop");
+  }
+
+  // Jika sudah masuk #wadahMasonry, pecah menjadi bagian masonry-top / full / masonry-bottom
+  const wrap = document.getElementById("wadahMasonry");
+  if (wrap && window.innerWidth > 820) {
+    const items = Array.from(wrap.children);
+    const parent = wrap.parentNode;
+    let bucket = [];
+    const flushBucket = () => {
+      if (!bucket.length) return;
+      const sub = document.createElement("div");
+      sub.className = "masonry-dashboard";
+      parent.insertBefore(sub, wrap);
+      for (const it of bucket) sub.appendChild(it);
+      bucket = [];
+    };
+    for (const it of items) {
+      if (it.classList.contains("panel-full-desktop")) {
+        flushBucket();
+        it.style.display = "block";
+        it.style.width = "100%";
+        it.style.marginTop = "0";
+        it.style.marginBottom = "12px";
+        parent.insertBefore(it, wrap);
+      } else {
+        bucket.push(it);
+      }
+    }
+    flushBucket();
+    wrap.remove();
+  }
+}
+{
   const mainEl = document.querySelector("main");
   if (mainEl && !document.getElementById("wadahMasonry")) {
     const keepIds = new Set(["barisPeriode", "tabNav", "rekomendasi", "radar"]);
@@ -894,6 +939,23 @@ muat();
   #gmapsPanelRating td:first-child {
     width: 34% !important;
     text-align: left !important;
+  }
+}
+</style>
+
+
+
+<style id="dashboard-fullwidth-override">
+@media (min-width: 821px) {
+  .panel-full-desktop {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    margin-bottom: 12px !important;
+  }
+  .panel-full-desktop canvas {
+    max-height: 360px;
   }
 }
 </style>
