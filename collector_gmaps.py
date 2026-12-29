@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 SB_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SB_KEY = os.environ["SUPABASE_SERVICE_KEY"]
@@ -12,7 +12,6 @@ APIFY_TOKEN = os.environ["APIFY_TOKEN"]
 
 SB_HEAD = {
     "apikey": SB_KEY,
-    "Authorization": f"Bearer {SB_KEY}",
     "Content-Type": "application/json",
     "Prefer": "resolution=merge-duplicates,return=representation",
 }
@@ -71,7 +70,7 @@ def main():
 
     nama_sumber_default = "Google Maps Instansi"
     if nama_sumber_default not in sumber_map:
-        created = sb_upsert("sumber", [{"nama": nama_sumber_default, "jenis": "gmaps"}], "nama")
+        created = sb_upsert("sumber", [{"nama": nama_sumber_default, "suara": "warga", "platform": "gmaps", "aktif": True}], "nama")
         if created:
             sumber_map[nama_sumber_default] = created[0]["id"]
     sumber_id_default = sumber_map.get(nama_sumber_default)
