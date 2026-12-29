@@ -38,6 +38,9 @@ Aturan ketat:
 - Judul singkat berbentuk tindakan, isi 2-3 kalimat penjelasan.
 - Bukti berisi angka pendukung dari ringkasan, misalnya
   "191 keluhan banjir, 157 urgensi tinggi".
+- Jika memakai contoh keluhan Google Maps (GMAPS) sebagai bukti pendukung,
+  cantumkan sumber ulasan Google Maps beserta nama instansi dan ratingnya
+  (contoh: "GMAPS RSUD dr. Chasbullah Abdulmadjid, Rating 1/5").
 - Jika data komisi tipis, tetap buat 5 rekomendasi dari isu yang ada
   dan sebutkan keterbatasan datanya di isi rekomendasi terakhir.
 
