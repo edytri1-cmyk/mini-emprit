@@ -106,6 +106,11 @@ untuk melihat data aslinya.</p>
 <p class="ket">Isu keluhan paling viral, dihitung dari jumlah postingan (40%), jumlah komentar (30%), dan total like (30%). Klik kartunya untuk melihat data aslinya.</p>
 <div id="isiRadar">Memuat radar...</div>
 </div>
+<div class="panel" id="panelDaftarRadar" style="margin-top:12px;display:none">
+<h2 id="judulDaftarRadar"></h2>
+<p class="ket" id="ketDaftarRadar"></p>
+<div id="daftarRadar"></div>
+</div>
 </section>
 </main>
 <script>
@@ -124,17 +129,26 @@ el.innerHTML=daftar.map(([nama,nilai])=>`<div class="baris" data-nama="${aman(na
 <span class="rel"><span class="isi ${warna}" style="display:block;width:${Math.max(2,nilai/maks*100)}%"></span></span>
 <span class="nilai">${nilai}</span></div>`).join("")||"<p>Tidak ada data.</p>";
 el.querySelectorAll(".baris").forEach(b=>b.onclick=()=>klik(b.dataset.nama));}
-function tampilDaftar(judul,ket,data,gulir=true){
-$("judulDaftar").textContent=`${judul} (${data.length})`;$("ketDaftar").textContent=ket;
-$("daftar").innerHTML=data.slice(0,50).map(d=>`<div class="item">
+function isiDaftar(data){
+return data.slice(0,50).map(d=>`<div class="item">
 <div class="meta"><span class="tag">${aman(d.kategori.replaceAll("_"," "))}</span>
 <span class="tag">${aman(d.polaritas)}</span><span class="tag">${aman(d.suara)}</span>
 ${d.suka?"· "+d.suka+" suka":""}${d.kecamatan?"· "+aman(d.kecamatan):""}</div>
 <p>${d.url?`<a href="${d.url}" target="_blank" rel="noopener">`:""}${aman(d.teks)}${d.url?"</a>":""}</p>
 <small>via ${aman(d.asal)} · ${d.tanggal_asli.slice(0,10)}
-${d.konteks?"· konteks: "+aman(d.konteks.slice(0,90)):""}</small></div>`).join("")||"<p>Tidak ada data.</p>";
-if(data.length>50)$("daftar").innerHTML+=`<p><small>Menampilkan 50 dari ${data.length} data.</small></p>`;
+${d.konteks?"· konteks: "+aman(d.konteks.slice(0,90)):""}</small></div>`).join("")
++(data.length>50?`<p><small>Menampilkan 50 dari ${data.length} data.</small></p>`:"")
+||"<p>Tidak ada data.</p>";}
+function tampilDaftar(judul,ket,data,gulir=true){
+$("judulDaftar").textContent=`${judul} (${data.length})`;$("ketDaftar").textContent=ket;
+$("daftar").innerHTML=isiDaftar(data);
 if(gulir)$("judulDaftar").scrollIntoView({behavior:"smooth"});}
+function tampilDaftarRadar(judul,ket,data){
+$("panelDaftarRadar").style.display="";
+$("judulDaftarRadar").textContent=`${judul} (${data.length})`;
+$("ketDaftarRadar").textContent=ket;
+$("daftarRadar").innerHTML=isiDaftar(data);
+$("judulDaftarRadar").scrollIntoView({behavior:"smooth"});}
 function tampilkan(periode){
 const data=SEMUA.filter(d=>d.periode===periode);
 const warga=data.filter(d=>d.suara==="warga"),resmi=data.filter(d=>d.suara==="resmi");
@@ -177,7 +191,7 @@ const tanggalList=Object.keys(perTanggal).sort();
 const warnaGaris={keluhan:"#d9534f",apresiasi:"#3da35d",netral:"#8a97a5"};
 if(grafikTren)grafikTren.destroy();
 grafikTren=new Chart($("gTren"),{type:"line",
-data:{labels:tanggalList.map(t=>t.substring(8,10)+"/"+t.substring(5,7)),
+data:{labels:tanggalList.map(t=>t.split("-").reverse().join("/")),
 datasets:["keluhan","apresiasi","netral"].map(p=>({label:p,borderColor:warnaGaris[p],
 backgroundColor:warnaGaris[p],tension:0.3,data:tanggalList.map(t=>perTanggal[t][p])}))},
 options:{maintainAspectRatio:false,onClick:(e,els)=>{if(!els.length)return;const tgl=tanggalList[els[0].index];
@@ -529,10 +543,10 @@ const kartu=(judul,teratas)=>teratas?
 const topBulan=hitungViral(bulanIni)[0],topHari=hitungViral(hariData)[0];
 $("isiRadar").innerHTML=`<div class="kartu-baris" style="grid-template-columns:1fr 1fr">
 ${kartu("Isu Paling Viral Bulan Ini",topBulan)}${kartu(labelHari,topHari)}</div>`;
+$("panelDaftarRadar").style.display="none";
 $("isiRadar").querySelectorAll(".kartu[data-kat]").forEach(k=>k.onclick=()=>{
 const sumber=k.dataset.judul.includes("Bulan")?bulanIni:hariData;
-gantiTab("dashboard");
-tampilDaftar(k.dataset.judul+": "+k.dataset.kat.replaceAll("_"," "),
+tampilDaftarRadar(k.dataset.judul+": "+k.dataset.kat.replaceAll("_"," "),
 "Keluhan warga pembentuk isu ini, diurutkan dari jumlah suka.",
 urutSuka(sumber.filter(d=>d.kategori===k.dataset.kat)));});}
 async function muat(){
