@@ -1060,5 +1060,95 @@ muat();
 })();
 </script>
 
+
+<style id="kpi-strip-override">
+@media (min-width: 900px) {
+  .kpi-strip-top {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin: 0 0 12px 0 !important;
+  }
+  .kpi-strip-top .kartu {
+    min-width: 0 !important;
+    padding: 12px 12px !important;
+  }
+  .kpi-strip-top .kartu .angka {
+    font-size: clamp(20px, 2vw, 28px) !important;
+    line-height: 1.15 !important;
+  }
+  .kpi-strip-top .kartu .label {
+    font-size: 12px !important;
+  }
+}
+@media (max-width: 899px) {
+  .kpi-strip-top {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+</style>
+
+
+<script id="kpi-strip-hook">
+(function () {
+  function placeKpiTop() {
+    const main = document.querySelector("main");
+    if (!main) return;
+
+    const strips = Array.from(main.querySelectorAll(".kartu-baris")).filter(el => {
+      if (el.closest("#panelGmaps") || el.closest("#radar") || el.closest("#rekomendasi")) return false;
+      return el.querySelectorAll(".kartu").length >= 5;
+    });
+    const strip = strips[0];
+    if (!strip) return;
+
+    strip.classList.add("kpi-strip-top");
+
+    // Jika terbungkus di dalam .panel atau .masonry-dashboard, angkat ke atas dashboard
+    const anchor = document.getElementById("tabNav") || document.getElementById("barisPeriode");
+    const parentPanel = strip.closest(".panel");
+    if (anchor && anchor.parentNode === main) {
+      const onlyKpiInPanel = parentPanel &&
+        parentPanel.querySelectorAll(".kartu").length === strip.querySelectorAll(".kartu").length &&
+        parentPanel.textContent.replace(strip.textContent, "").trim().length < 25;
+
+      if (onlyKpiInPanel) {
+        if (parentPanel.previousElementSibling !== anchor) {
+          anchor.after(parentPanel);
+        }
+      } else if (strip.previousElementSibling !== anchor) {
+        anchor.after(strip);
+      }
+    }
+  }
+
+  const run = () => {
+    placeKpiTop();
+    setTimeout(placeKpiTop, 200);
+    setTimeout(placeKpiTop, 800);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  window.addEventListener("load", run);
+
+  const main = document.querySelector("main");
+  if (main && typeof MutationObserver !== "undefined") {
+    let t = null;
+    const obs = new MutationObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(placeKpiTop, 150);
+    });
+    obs.observe(main, { childList: true, subtree: true });
+  }
+})();
+</script>
+
 </body>
 </html>
