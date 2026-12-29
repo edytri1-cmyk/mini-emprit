@@ -1150,5 +1150,101 @@ muat();
 })();
 </script>
 
+
+<style id="tab-panels-guard-css">
+body[data-active-tab="rekomendasi"] [data-dashboard-only="1"],
+body[data-active-tab="radar"] [data-dashboard-only="1"] {
+  display: none !important;
+}
+</style>
+
+
+<script id="tab-panels-guard-js">
+(function () {
+  function panelOf(node) {
+    if (!node) return null;
+    return node.closest(".panel") || node.closest("section") || node.parentElement;
+  }
+
+  function currentTab() {
+    const rec = document.getElementById("rekomendasi");
+    const rad = document.getElementById("radar");
+    if (rec && rec.style.display !== "none") return "rekomendasi";
+    if (rad && rad.style.display !== "none") return "radar";
+    return "dashboard";
+  }
+
+  function syncDashboardOnlyPanels() {
+    const main = document.querySelector("main");
+    if (!main) return;
+
+    const hTindak = Array.from(main.querySelectorAll("h1,h2,h3,h4")).find(el =>
+      /jejak tindak lanjut/i.test(el.textContent || "")
+    );
+    const panels = [
+      panelOf(main.querySelector("#gTren")),
+      panelOf(hTindak),
+      panelOf(main.querySelector("#judulDaftar")),
+    ].filter((el, idx, arr) => el && el !== main && arr.indexOf(el) === idx);
+
+    const tab = currentTab();
+    document.body.setAttribute("data-active-tab", tab);
+
+    for (const el of panels) {
+      el.setAttribute("data-dashboard-only", "1");
+      if (tab !== "dashboard") {
+        el.style.setProperty("display", "none", "important");
+      } else {
+        el.style.removeProperty("display");
+      }
+    }
+  }
+
+  if (typeof window.gantiTab === "function") {
+    const origGantiTab = window.gantiTab;
+    window.gantiTab = function (tab) {
+      const res = origGantiTab.apply(this, arguments);
+      document.body.setAttribute("data-active-tab", tab || "dashboard");
+      syncDashboardOnlyPanels();
+      return res;
+    };
+  }
+
+  // Pasang listener klik pada tombol tab sebagai cadangan jika gantiTab di-scope lokal
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("#tabDashboard, #tabRekomendasi, #tabRadar, [data-tab]");
+    if (!btn) return;
+    const id = btn.id || "";
+    const nextTab = id.includes("Rekom") ? "rekomendasi" : id.includes("Radar") ? "radar" : "dashboard";
+    document.body.setAttribute("data-active-tab", nextTab);
+    setTimeout(syncDashboardOnlyPanels, 0);
+    setTimeout(syncDashboardOnlyPanels, 120);
+  });
+
+  const run = () => {
+    syncDashboardOnlyPanels();
+    setTimeout(syncDashboardOnlyPanels, 250);
+    setTimeout(syncDashboardOnlyPanels, 900);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  window.addEventListener("load", run);
+
+  const main = document.querySelector("main");
+  if (main && typeof MutationObserver !== "undefined") {
+    let t = null;
+    const obs = new MutationObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(syncDashboardOnlyPanels, 120);
+    });
+    obs.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+  }
+})();
+</script>
+
 </body>
 </html>
