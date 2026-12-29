@@ -71,6 +71,9 @@ td,th{word-wrap:break-word}
   #panelGmaps table{width:max-content;min-width:100%;}
   #panelGmaps th,#panelGmaps td{white-space:nowrap;font-size:12px;padding:6px 8px;}
 }
+
+#panelYoutube .tabel-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;}
+@media(max-width:640px){#panelYoutube table{min-width:460px;}#panelYoutube th,#panelYoutube td{white-space:nowrap;font-size:12px;padding:6px 8px;}}
 </style>
 </head>
 <body>
@@ -102,6 +105,11 @@ untuk melihat data aslinya.</p>
 <div class="grid2">
 <div class="panel"><h2>Konteks Media Lokal</h2><p class="ket">Klik nama media atau angkanya untuk detail artikel.</p><div id="mediaLokal"></div></div>
 <div class="panel"><h2>Sebaran Kecamatan</h2><p class="ket">Dari penyebutan lokasi. Sebagian terwarisi dari konteks video.</p><div id="kecamatan"></div></div>
+</div>
+<div class="panel" id="panelYoutube" style="margin-top:12px">
+<h2>Rekapitulasi Kanal YouTube</h2>
+<p class="ket">Klik nama kanal atau angka polaritas untuk melihat data aslinya.</p>
+<div class="tabel-scroll"><div id="kanalYoutube"></div></div>
 </div>
 <div class="panel" style="margin-top:12px">
 <h2 id="judulDaftar">Keluhan Warga Paling Disukai</h2>
@@ -240,6 +248,29 @@ ${mediaUrut.map(([nama,v])=>`<tr>
 <td class="angka klik" data-media="${aman(nama)}" data-pol="keluhan">${v.keluhan}</td>
 <td class="angka klik" data-media="${aman(nama)}" data-pol="apresiasi">${v.apresiasi}</td>
 <td class="angka klik" data-media="${aman(nama)}" data-pol="netral">${v.netral}</td></tr>`).join("")}</table>`;
+const isYoutube=d=>{
+  const j=(d.jenis||"").toLowerCase(), a=(d.asal||"").toLowerCase(), k=(d.konteks||"");
+  if(isGmaps(d))return false;
+  return j.includes("youtube")||j.includes("yt")||a.includes("youtube")||/^video:/i.test(k)||/\(channel\s+/i.test(k);
+};
+const namaKanalYt=d=>{
+  const k=d.konteks||"";
+  const m=k.match(/\(channel\s+([^)]+)\)/i);
+  if(m)return m[1].trim();
+  return (d.asal||"Kanal YouTube").trim();
+};
+const ytData=data.filter(isYoutube);
+const perYt={};
+for(const d of ytData){
+  const ch=namaKanalYt(d);
+  perYt[ch]=perYt[ch]||{total:0,keluhan:0,apresiasi:0,netral:0};
+  perYt[ch].total++;
+  const pol=["keluhan","apresiasi","netral"].includes(d.polaritas)?d.polaritas:"netral";
+  perYt[ch][pol]++;
+}
+const ytUrut=Object.entries(perYt).sort((a,b)=>b[1].total-a[1].total).slice(0,15);
+$("kanalYoutube").innerHTML=ytUrut.length?`<table><tr><th>Kanal YouTube</th><th class="angka">Total</th><th class="angka">Keluhan</th><th class="angka">Apresiasi</th><th class="angka">Netral</th></tr>${ytUrut.map(([nama,v])=>`<tr><td><a href="#" data-yt="${aman(nama)}" data-pol="">${aman(nama)}</a></td><td class="angka klik" data-yt="${aman(nama)}" data-pol="">${v.total}</td><td class="angka klik" data-yt="${aman(nama)}" data-pol="keluhan">${v.keluhan}</td><td class="angka klik" data-yt="${aman(nama)}" data-pol="apresiasi">${v.apresiasi}</td><td class="angka klik" data-yt="${aman(nama)}" data-pol="netral">${v.netral}</td></tr>`).join("")}</table>`:"<p>Tidak ada data kanal YouTube pada periode ini.</p>";
+$("kanalYoutube").querySelectorAll("[data-yt]").forEach(el=>{el.onclick=e=>{e.preventDefault();const ch=el.dataset.yt,pol=el.dataset.pol;const sub=ytData.filter(d=>namaKanalYt(d)===ch&&(!pol||d.polaritas===pol));tampilDaftar("YouTube: "+ch+(pol?" ("+pol+")":""),"Data kanal YouTube pada periode ini.",urutSuka(sub));};});
 $("mediaLokal").querySelectorAll("[data-media]").forEach(el=>el.onclick=e=>{e.preventDefault();
 const nama=el.dataset.media,pol=el.dataset.pol;
 tampilDaftar(`Artikel ${nama}${pol?" · "+pol:""}`,"Judul artikel pada periode ini, terbaru dulu.",
