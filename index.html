@@ -177,7 +177,7 @@ const tanggalList=Object.keys(perTanggal).sort();
 const warnaGaris={keluhan:"#d9534f",apresiasi:"#3da35d",netral:"#8a97a5"};
 if(grafikTren)grafikTren.destroy();
 grafikTren=new Chart($("gTren"),{type:"line",
-data:{labels:tanggalList.map(t=>t.slice(8)+"/"+t.slice(5,7)),
+data:{labels:tanggalList.map(t=>t.substring(8,10)+"/"+t.substring(5,7)),
 datasets:["keluhan","apresiasi","netral"].map(p=>({label:p,borderColor:warnaGaris[p],
 backgroundColor:warnaGaris[p],tension:0.3,data:tanggalList.map(t=>perTanggal[t][p])}))},
 options:{maintainAspectRatio:false,onClick:(e,els)=>{if(!els.length)return;const tgl=tanggalList[els[0].index];
@@ -511,12 +511,14 @@ return daftar.sort((a,b)=>b.skor-a.skor);}
 function gambarRadar(periode){
 const keluhan=SEMUA.filter(d=>d.jenis==="komentar"&&d.suara==="warga"&&d.polaritas==="keluhan");
 const bulanIni=keluhan.filter(d=>d.periode===periode);
-const hariIni=new Date().toLocaleDateString("sv-SE");
-let tglPakai=hariIni,labelHari="Isu Paling Viral Hari Ini";
-if(!keluhan.some(d=>d.tanggal_asli.slice(0,10)===hariIni)){
-tglPakai=keluhan.map(d=>d.tanggal_asli.slice(0,10)).sort().pop();
-labelHari="Isu Paling Viral Hari Terakhir Ada Data ("+tglPakai+")";}
-const hariData=keluhan.filter(d=>d.tanggal_asli.slice(0,10)===tglPakai);
+const fmt=t=>t.toLocaleDateString("sv-SE");
+const geser=(tgl,n)=>{const t=new Date(tgl+"T00:00:00");t.setDate(t.getDate()+n);return fmt(t);};
+let akhir=fmt(new Date());
+if(!keluhan.some(d=>d.tanggal_asli.slice(0,10)>geser(akhir,-3)&&d.tanggal_asli.slice(0,10)<=akhir)){
+akhir=keluhan.map(d=>d.tanggal_asli.slice(0,10)).sort().pop();}
+const awal=geser(akhir,-2);
+const hariData=keluhan.filter(d=>{const t=d.tanggal_asli.slice(0,10);return t>=awal&&t<=akhir;});
+const labelHari="Isu Paling Viral 3 Hari Terakhir ("+awal+" s.d. "+akhir+")";
 const kartu=(judul,teratas)=>teratas?
 `<div class="kartu" data-kat="${aman(teratas.kat)}" data-judul="${aman(judul)}" style="cursor:pointer">
 <div class="label">${judul}</div>
