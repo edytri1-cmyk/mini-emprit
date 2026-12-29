@@ -945,20 +945,120 @@ muat();
 
 
 
+
 <style id="dashboard-fullwidth-override">
-@media (min-width: 821px) {
+@media (min-width: 769px) {
   .panel-full-desktop {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
-    box-sizing: border-box;
+    box-sizing: border-box !important;
     margin-bottom: 12px !important;
+    clear: both !important;
   }
   .panel-full-desktop canvas {
     max-height: 360px;
   }
 }
 </style>
+
+
+<script id="fullwidth-desktop-hook">
+(function () {
+  function panelOf(node) {
+    if (!node) return null;
+    return node.closest(".panel") || node.closest("section") || node.parentElement;
+  }
+
+  function applyFullWidthDesktop() {
+    if (window.innerWidth <= 768) return;
+    const main = document.querySelector("main");
+    if (!main) return;
+
+    const hTindak = Array.from(main.querySelectorAll("h1,h2,h3,h4")).find(el =>
+      /jejak tindak lanjut/i.test(el.textContent || "")
+    );
+    const targets = [
+      panelOf(main.querySelector("#gTren")),
+      panelOf(hTindak),
+      panelOf(main.querySelector("#judulDaftar")),
+    ].filter((el, idx, arr) => el && el !== main && arr.indexOf(el) === idx);
+
+    if (!targets.length) return;
+
+    for (const panel of targets) {
+      panel.classList.add("panel-full-desktop");
+      const colWrap = panel.closest(".masonry-dashboard");
+      if (!colWrap) continue;
+
+      const parent = colWrap.parentNode;
+      const kids = Array.from(colWrap.children);
+      const idx = kids.indexOf(panel);
+      if (idx === -1) continue;
+
+      const beforeKids = kids.slice(0, idx);
+      const afterKids = kids.slice(idx + 1);
+      const frag = document.createDocumentFragment();
+
+      if (beforeKids.length) {
+        const topCol = document.createElement("div");
+        topCol.className = "masonry-dashboard";
+        beforeKids.forEach(k => topCol.appendChild(k));
+        frag.appendChild(topCol);
+      }
+
+      panel.style.display = "block";
+      panel.style.width = "100%";
+      panel.style.maxWidth = "100%";
+      panel.style.marginTop = "0";
+      panel.style.marginBottom = "12px";
+      frag.appendChild(panel);
+
+      if (afterKids.length) {
+        const botCol = document.createElement("div");
+        botCol.className = "masonry-dashboard";
+        afterKids.forEach(k => botCol.appendChild(k));
+        frag.appendChild(botCol);
+      }
+
+      parent.replaceChild(frag, colWrap);
+    }
+
+    // Bersihkan wadah masonry kosong jika ada
+    main.querySelectorAll(".masonry-dashboard").forEach(w => {
+      if (!w.children.length) w.remove();
+    });
+
+    if (typeof grafikTren !== "undefined" && grafikTren && typeof grafikTren.resize === "function") {
+      requestAnimationFrame(() => grafikTren.resize());
+    }
+  }
+
+  const runSoon = () => {
+    applyFullWidthDesktop();
+    setTimeout(applyFullWidthDesktop, 200);
+    setTimeout(applyFullWidthDesktop, 800);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runSoon);
+  } else {
+    runSoon();
+  }
+  window.addEventListener("load", runSoon);
+  window.addEventListener("resize", () => setTimeout(applyFullWidthDesktop, 200));
+
+  const main = document.querySelector("main");
+  if (main && typeof MutationObserver !== "undefined") {
+    let t = null;
+    const obs = new MutationObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(applyFullWidthDesktop, 150);
+    });
+    obs.observe(main, { childList: true, subtree: true });
+  }
+})();
+</script>
 
 </body>
 </html>
