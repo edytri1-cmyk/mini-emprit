@@ -80,6 +80,12 @@ td,th{word-wrap:break-word}
 @media(max-width:720px){
   #wadahMediaYoutube{grid-template-columns:minmax(0,1fr);}
 }
+
+@media(min-width:721px){
+  #wadahDapilKomisi{align-items:start;}
+  #panelUrgensi{order:98;}
+  #panelKomisi{order:99;}
+}
 </style>
 </head>
 <body>
@@ -570,6 +576,15 @@ gambarUrgensiTuntutan(data);
   if (_pg && _pu) _pu.after(_pg);
 }
 gambarKomisi(data);
+{
+  const _w = document.getElementById("wadahDapilKomisi");
+  const _u = document.getElementById("panelUrgensi");
+  const _k = document.getElementById("panelKomisi");
+  if (_w && _u && _k && window.innerWidth > 720) {
+    if (_u.parentElement !== _w) _w.appendChild(_u);
+    if (_k.parentElement !== _w) _w.appendChild(_k);
+  }
+}
 gambarTindak(data);
 if(!document.getElementById("wadahDapilKomisi")){
   const wadah = document.createElement("div");
