@@ -557,12 +557,12 @@ for(const d of g){
 
 const instSorted=Object.entries(perInst).sort((a,b)=>(b[1].keluhan-a[1].keluhan)||(b[1].total-a[1].total));
 $("gmapsInstansi").innerHTML=instSorted.length
-?`<table><tr><th>Instansi</th><th class="angka">Keluhan</th><th class="angka">Apresiasi</th><th class="angka">Total</th></tr>`+
+?`<div style="overflow-x:auto"><table style="table-layout:auto;min-width:360px"><tr><th>Instansi</th><th class="angka">Keluhan</th><th class="angka">Apresiasi</th><th class="angka">Total</th></tr>`+
 instSorted.map(([nama,v])=>`<tr>
 <td>${aman(nama)}</td>
 <td class="angka klik" data-inst="${aman(nama)}" data-pol="keluhan" style="color:#b03a2e">${v.keluhan}</td>
 <td class="angka klik" data-inst="${aman(nama)}" data-pol="apresiasi" style="color:#1e8449">${v.apresiasi}</td>
-<td class="angka klik" data-inst="${aman(nama)}" data-pol="">${v.total}</td></tr>`).join("")+`</table>`
+<td class="angka klik" data-inst="${aman(nama)}" data-pol="">${v.total}</td></tr>`).join("")+`</table></div>`
 :"<p>Tidak ada data GMAPS.</p>";
 
 $("gmapsInstansi").querySelectorAll("[data-inst]").forEach(el=>el.onclick=()=>{
@@ -573,12 +573,12 @@ $("gmapsInstansi").querySelectorAll("[data-inst]").forEach(el=>el.onclick=()=>{
 
 const ratSorted=Object.entries(perInst).sort((a,b)=>b[1].total-a[1].total);
 $("gmapsRating").innerHTML=ratSorted.length
-?`<table><tr><th>Instansi</th><th class="angka">?5</th><th class="angka">?4</th><th class="angka">?3</th><th class="angka">?2</th><th class="angka">?1</th><th class="angka">Rata?</th></tr>`+
+?`<div style="overflow-x:auto"><table style="table-layout:auto;min-width:560px"><tr><th>Instansi</th><th class="angka" style="white-space:nowrap;color:#d9a441" title="Rating 5/5">&#9733;&#9733;&#9733;&#9733;&#9733;</th><th class="angka" style="white-space:nowrap;color:#d9a441" title="Rating 4/5">&#9733;&#9733;&#9733;&#9733;</th><th class="angka" style="white-space:nowrap;color:#d9a441" title="Rating 3/5">&#9733;&#9733;&#9733;</th><th class="angka" style="white-space:nowrap;color:#d9a441" title="Rating 2/5">&#9733;&#9733;</th><th class="angka" style="white-space:nowrap;color:#d9a441" title="Rating 1/5">&#9733;</th><th class="angka" style="white-space:nowrap">Rata-rata</th></tr>`+
 ratSorted.map(([nama,v])=>{
   const avgInst=v.cntRat?(v.sumRat/v.cntRat).toFixed(2):"-";
   const sel=[5,4,3,2,1].map(b=>`<td class="angka klik" data-rinst="${aman(nama)}" data-star="${b}">${v.stars[b]}</td>`).join("");
-  return `<tr><td>${aman(nama)}</td>${sel}<td class="angka">${avgInst}</td></tr>`;
-}).join("")+`</table>`
+  return `<tr><td>${aman(nama)}</td>${sel}<td class="angka" style="white-space:nowrap">${avgInst}</td></tr>`;
+}).join("")+`</table></div>`
 :"<p>Tidak ada data rating GMAPS.</p>";
 
 $("gmapsRating").querySelectorAll("[data-rinst]").forEach(el=>el.onclick=()=>{
