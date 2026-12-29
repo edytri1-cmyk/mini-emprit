@@ -1247,20 +1247,45 @@ body[data-active-tab="radar"] [data-dashboard-only="1"] {
 </script>
 
 
+
 <style id="pair-warga-resmi-css">
 @media (min-width: 821px) {
+  #gridWargaResmi2x2,
   .pair-grid-2x2 {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: auto !important;
     gap: 12px !important;
     width: 100% !important;
     align-items: start !important;
-    margin: 0 0 12px 0 !important;
+    margin: 0 0 14px 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+    clear: both !important;
   }
+  #gridWargaResmi2x2 > .panel,
   .pair-grid-2x2 > .panel {
     margin: 0 !important;
     width: 100% !important;
     min-width: 0 !important;
+    position: relative !important;
+    overflow: visible !important;
+    float: none !important;
+  }
+  .panel-full-desktop {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    z-index: 2 !important;
+    clear: both !important;
+    margin-top: 14px !important;
+    margin-bottom: 14px !important;
+    overflow: visible !important;
+  }
+  .panel-full-desktop canvas {
+    max-height: 360px;
   }
 }
 </style>
@@ -1279,7 +1304,7 @@ body[data-active-tab="radar"] [data-dashboard-only="1"] {
     return null;
   }
 
-  function arrangeWargaAndResmi() {
+  function arrangeDashboardSections() {
     if (window.innerWidth <= 820) return;
     const main = document.querySelector("main");
     if (!main) return;
@@ -1289,51 +1314,85 @@ body[data-active-tab="radar"] [data-dashboard-only="1"] {
     const pResmi = document.getElementById("panelKanalResmi") || findPanelByHeading(/^suara di kanal resmi$/i);
     const pKatResmi = document.getElementById("panelKategoriResmi") || findPanelByHeading(/^kategori apresiasi di kanal resmi$/i);
 
-    if (!pKeluhan || !pApresiasi || !pResmi || !pKatResmi) return;
+    if (pKeluhan && pApresiasi && pResmi && pKatResmi) {
+      let grid = document.getElementById("gridWargaResmi2x2");
+      if (!grid) {
+        grid = document.createElement("div");
+        grid.id = "gridWargaResmi2x2";
+        grid.className = "pair-grid-2x2";
+        pKeluhan.parentNode.insertBefore(grid, pKeluhan);
+      }
 
-    let grid = document.getElementById("gridWargaResmi2x2");
-    if (!grid) {
-      grid = document.createElement("div");
-      grid.id = "gridWargaResmi2x2";
-      grid.className = "pair-grid-2x2";
-      pKeluhan.parentNode.insertBefore(grid, pKeluhan);
-    }
+      // Pastikan grid berada di level langsung <main> (bukan di dalam .masonry-dashboard)
+      const outerMasonry = grid.closest(".masonry-dashboard");
+      if (outerMasonry && outerMasonry.parentNode) {
+        outerMasonry.parentNode.insertBefore(grid, outerMasonry);
+      }
 
-    const desired = [pKeluhan, pApresiasi, pResmi, pKatResmi];
-    for (const panel of desired) {
-      if (panel.parentElement !== grid) {
-        grid.appendChild(panel);
+      for (const panel of [pKeluhan, pApresiasi, pResmi, pKatResmi]) {
+        if (panel.parentElement !== grid) {
+          grid.appendChild(panel);
+        }
       }
     }
 
-    // Bersihkan wadah masonry yang kosong akibat pemindahan
+    // Pastikan panel Tren Harian keluar dari .masonry-dashboard dan punya jarak aman
+    const gTren = document.getElementById("gTren");
+    const pTren = gTren ? gTren.closest(".panel") : null;
+    if (pTren) {
+      pTren.classList.add("panel-full-desktop");
+      const m = pTren.closest(".masonry-dashboard");
+      const grid = document.getElementById("gridWargaResmi2x2");
+      if (grid && grid.parentNode) {
+        grid.parentNode.insertBefore(pTren, grid.nextSibling);
+      } else if (m && m.parentNode) {
+        m.parentNode.insertBefore(pTren, m.nextSibling);
+      }
+    }
+
+    // Bersihkan wadah masonry kosong
     main.querySelectorAll(".masonry-dashboard").forEach((w) => {
       if (!w.children.length) w.remove();
     });
+
+    if (typeof grafikTren !== "undefined" && grafikTren && typeof grafikTren.resize === "function") {
+      requestAnimationFrame(() => grafikTren.resize());
+    }
   }
 
+  let busy = false;
   const run = () => {
-    arrangeWargaAndResmi();
-    setTimeout(arrangeWargaAndResmi, 200);
-    setTimeout(arrangeWargaAndResmi, 800);
+    if (busy) return;
+    busy = true;
+    try {
+      arrangeDashboardSections();
+    } finally {
+      setTimeout(() => { busy = false; }, 50);
+    }
   };
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", run);
+    document.addEventListener("DOMContentLoaded", () => { run(); setTimeout(run, 250); setTimeout(run, 800); });
   } else {
     run();
+    setTimeout(run, 250);
+    setTimeout(run, 800);
   }
-  window.addEventListener("load", run);
-  window.addEventListener("resize", () => setTimeout(arrangeWargaAndResmi, 200));
+  window.addEventListener("load", () => { run(); setTimeout(run, 300); });
+  window.addEventListener("resize", () => setTimeout(run, 200));
 
   const main = document.querySelector("main");
   if (main && typeof MutationObserver !== "undefined") {
     let t = null;
-    const obs = new MutationObserver(() => {
+    const obs = new MutationObserver((mutations) => {
+      const onlyOurNodes = mutations.every(m =>
+        (m.target && (m.target.id === "gridWargaResmi2x2" || m.target.classList?.contains("pair-grid-2x2")))
+      );
+      if (onlyOurNodes) return;
       clearTimeout(t);
-      t = setTimeout(arrangeWargaAndResmi, 150);
+      t = setTimeout(run, 180);
     });
-    obs.observe(main, { childList: true, subtree: true });
+    obs.observe(main, { childList: true, subtree: false });
   }
 })();
 </script>
