@@ -68,6 +68,7 @@ untuk melihat data aslinya.</p>
 <div id="tabNav" style="margin:14px 0">
 <button id="tabDashboard" style="padding:8px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#1d4ed8;color:#fff;cursor:pointer;font-weight:600">Dashboard</button>
 <button id="tabRekomendasi" style="padding:8px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#1d4ed8;cursor:pointer;font-weight:600">Rekomendasi untuk Komisi</button>
+<button id="tabRadar" style="padding:8px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#1d4ed8;cursor:pointer;font-weight:600">Radar Isu Berkembang</button>
 </div>
 <div class="kartu-baris" id="kartu"></div>
 <div class="grid3">
@@ -97,9 +98,12 @@ untuk melihat data aslinya.</p>
 <p class="ket" id="ketRekomendasi">Memuat rekomendasi...</p>
 <div id="isiRekomendasi"></div>
 </div>
-<div class="panel" style="margin-top:12px">
+</section>
+
+<section id="radar" style="display:none">
+<div class="panel">
 <h2>Radar Isu Berkembang</h2>
-<p class="ket">Isu berdampak besar yang terdeteksi di luar rekomendasi periode.</p>
+<p class="ket">Isu keluhan paling viral, dihitung dari jumlah postingan (40%), jumlah komentar (30%), dan total like (30%). Klik kartunya untuk melihat data aslinya.</p>
 <div id="isiRadar">Memuat radar...</div>
 </div>
 </section>
@@ -334,7 +338,6 @@ function gambarDapil(data){
   });
 }
 
-
 function gambarAktor(data){
   let wadah = document.getElementById("panelAktor");
   if(!wadah){
@@ -490,7 +493,46 @@ if(!document.getElementById("wadahDapilKomisi")){
 }
 tampilDaftar("Keluhan Warga Paling Disukai","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
+gambarRadar(periode);
 window.scrollTo({top:0});}
+function hitungViral(data){
+const per={};
+for(const d of data){
+if(!d.kategori||d.kategori==="lainnya")continue;
+const a=per[d.kategori]=per[d.kategori]||{url:new Set(),komentar:0,suka:0,isi:[]};
+if(d.url)a.url.add(d.url);
+a.komentar++;a.suka+=d.suka||0;a.isi.push(d);}
+const daftar=Object.entries(per).map(([kat,a])=>({kat,postingan:a.url.size,
+komentar:a.komentar,suka:a.suka,isi:a.isi}));
+const maks=k=>Math.max(...daftar.map(x=>x[k]),1);
+for(const x of daftar)x.skor=Math.round(
+40*x.postingan/maks("postingan")+30*x.komentar/maks("komentar")+30*x.suka/maks("suka"));
+return daftar.sort((a,b)=>b.skor-a.skor);}
+function gambarRadar(periode){
+const keluhan=SEMUA.filter(d=>d.jenis==="komentar"&&d.suara==="warga"&&d.polaritas==="keluhan");
+const bulanIni=keluhan.filter(d=>d.periode===periode);
+const hariIni=new Date().toLocaleDateString("sv-SE");
+let tglPakai=hariIni,labelHari="Isu Paling Viral Hari Ini";
+if(!keluhan.some(d=>d.tanggal_asli.slice(0,10)===hariIni)){
+tglPakai=keluhan.map(d=>d.tanggal_asli.slice(0,10)).sort().pop();
+labelHari="Isu Paling Viral Hari Terakhir Ada Data ("+tglPakai+")";}
+const hariData=keluhan.filter(d=>d.tanggal_asli.slice(0,10)===tglPakai);
+const kartu=(judul,teratas)=>teratas?
+`<div class="kartu" data-kat="${aman(teratas.kat)}" data-judul="${aman(judul)}" style="cursor:pointer">
+<div class="label">${judul}</div>
+<div class="angka" style="text-transform:capitalize">${aman(teratas.kat.replaceAll("_"," "))}</div>
+<div class="label">${teratas.postingan} postingan · ${teratas.komentar} komentar · ${teratas.suka} like · skor viral ${teratas.skor}</div></div>`
+:`<div class="kartu"><div class="label">${judul}</div><div class="angka">-</div>
+<div class="label">Belum ada keluhan warga.</div></div>`;
+const topBulan=hitungViral(bulanIni)[0],topHari=hitungViral(hariData)[0];
+$("isiRadar").innerHTML=`<div class="kartu-baris" style="grid-template-columns:1fr 1fr">
+${kartu("Isu Paling Viral Bulan Ini",topBulan)}${kartu(labelHari,topHari)}</div>`;
+$("isiRadar").querySelectorAll(".kartu[data-kat]").forEach(k=>k.onclick=()=>{
+const sumber=k.dataset.judul.includes("Bulan")?bulanIni:hariData;
+gantiTab("dashboard");
+tampilDaftar(k.dataset.judul+": "+k.dataset.kat.replaceAll("_"," "),
+"Keluhan warga pembentuk isu ini, diurutkan dari jumlah suka.",
+urutSuka(sumber.filter(d=>d.kategori===k.dataset.kat)));});}
 async function muat(){
 SEMUA=[];
 let offset=0;
@@ -510,16 +552,17 @@ return `<option value="${p}">${nama}</option>`;}).join("");
 $("periode").onchange=()=>tampilkan($("periode").value);
 $("status").textContent=SEMUA.length+" data termuat";
 tampilkan(periodeList[0]);}
-function gantiTab(rekom){
+function gantiTab(tab){
 document.querySelectorAll("main > *").forEach(el=>{
-if(el.tagName==="H1"||el.classList.contains("sub")||el.id==="tabNav")return;
-el.style.display=(el.id==="rekomendasi")===rekom?"":"none";});
-$("tabDashboard").style.background=rekom?"#fff":"#1d4ed8";
-$("tabDashboard").style.color=rekom?"#1d4ed8":"#fff";
-$("tabRekomendasi").style.background=rekom?"#1d4ed8":"#fff";
-$("tabRekomendasi").style.color=rekom?"#fff":"#1d4ed8";}
-$("tabDashboard").onclick=()=>gantiTab(false);
-$("tabRekomendasi").onclick=()=>gantiTab(true);
+if(el.tagName==="H1"||el.classList.contains("sub")||el.id==="tabNav"||el.id==="barisPeriode")return;
+const milik = el.id==="rekomendasi" ? "rekomendasi" : el.id==="radar" ? "radar" : "dashboard";
+el.style.display = milik===tab ? "" : "none";});
+for(const [id,nama] of [["tabDashboard","dashboard"],["tabRekomendasi","rekomendasi"],["tabRadar","radar"]]){
+$(id).style.background = tab===nama ? "#1d4ed8" : "#fff";
+$(id).style.color = tab===nama ? "#fff" : "#1d4ed8";}}
+$("tabDashboard").onclick=()=>gantiTab("dashboard");
+$("tabRekomendasi").onclick=()=>gantiTab("rekomendasi");
+$("tabRadar").onclick=()=>gantiTab("radar");
 async function muatRekomendasi(){
 const head={apikey:SB_ANON};
 const r=await fetch(SB_URL+"/rest/v1/rekomendasi?select=*&order=periode.desc,komisi.asc,peringkat.asc",{headers:head});
@@ -534,13 +577,7 @@ $("isiRekomendasi").innerHTML=["Komisi I","Komisi II","Komisi III","Komisi IV"].
 const daftar=kini.filter(x=>x.komisi===k);
 return "<h3>"+k+"</h3><ol>"+daftar.map(x=>
 "<li><strong>"+aman(x.judul)+"</strong>: "+aman(x.isi)+
-(x.bukti?' <em>('+aman(x.bukti)+")</em>":"")+"</li>").join("")+"</ol>";}).join("");
-const r2=await fetch(SB_URL+"/rest/v1/isu_berkembang?select=*&status=neq.gugur&order=skor.desc",{headers:head});
-const isu=await r2.json();
-$("isiRadar").innerHTML=isu.length?isu.map(x=>
-"<p><strong>"+aman(x.judul)+"</strong> ("+aman(x.komisi||"-")+", skor "+x.skor+")<br>"+
-aman(x.ringkasan||"")+(x.bukti?' <em>('+aman(x.bukti)+")</em>":"")+"</p>").join("")
-:"Belum ada isu berkembang yang menembus ambang dampak.";}
+(x.bukti?' <em>('+aman(x.bukti)+")</em>":"")+"</li>").join("")+"</ol>";}).join("");}
 muatRekomendasi();
 muat();
 </script>
