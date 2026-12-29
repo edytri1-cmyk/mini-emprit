@@ -86,6 +86,28 @@ td,th{word-wrap:break-word}
   #panelUrgensi{order:98;}
   #panelKomisi{order:99;}
 }
+
+.masonry-dashboard{column-count:2;column-gap:12px;}
+.masonry-dashboard > .panel,
+.masonry-dashboard > section,
+.masonry-dashboard > .grid2{
+  break-inside:avoid;
+  page-break-inside:avoid;
+  display:inline-block;
+  width:100%;
+  margin-top:0 !important;
+  margin-bottom:12px;
+  vertical-align:top;
+  box-sizing:border-box;
+}
+#panelGmaps.masonry-sub{column-count:1;margin-top:0 !important;margin-bottom:12px;}
+#panelGmaps .gmaps-card{break-inside:avoid;page-break-inside:avoid;margin-bottom:12px;}
+#panelGmaps .tabel-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;}
+#panelGmaps table{width:100%;border-collapse:collapse;}
+@media(max-width:820px){
+  .masonry-dashboard{column-count:1;}
+  #panelGmaps th,#panelGmaps td{white-space:nowrap;font-size:12px;padding:6px 8px;}
+}
 </style>
 </head>
 <body>
@@ -133,15 +155,19 @@ untuk melihat data aslinya.</p>
 </div>
 
 <section id="panelGmaps" style="margin-top:12px">
-<div class="panel">
-<h2>Evaluasi Ulasan Google Maps (Instansi)</h2>
-<p class="ket" id="ketGmaps">Ringkasan ulasan & keluhan instansi dari Google Maps. Keluhan GMAPS ikut dihitung dalam total keluhan & komisi, namun dikecualikan dari Radar Isu Viral.</p>
-<div class="kartu-baris" id="kartuGmaps"></div>
-<div class="grid2" style="margin-top:8px">
-<div><h3>Peringkat Instansi (Keluhan ? Apresiasi ? Total)</h3><div class="tabel-scroll"><div id="gmapsInstansi"></div></div></div>
-<div><h3>Sebaran Rating per Instansi</h3><div class="tabel-scroll"><div id="gmapsRating"></div></div></div>
-</div>
-</div>
+  <div class="panel gmaps-card" id="gmapsRingkasan">
+    <h2>Evaluasi Ulasan Google Maps (Instansi)</h2>
+    <p class="ket" id="ketGmaps">Ringkasan ulasan &amp; keluhan instansi dari Google Maps. Keluhan GMAPS ikut dihitung dalam total keluhan &amp; komisi, namun dikecualikan dari Radar Isu Viral.</p>
+    <div class="kartu-baris" id="kartuGmaps"></div>
+  </div>
+  <div class="panel gmaps-card" id="gmapsPanelInstansi" style="margin-top:12px">
+    <h3>Peringkat Instansi (Keluhan ? Apresiasi ? Total)</h3>
+    <div class="tabel-scroll"><div id="gmapsInstansi"></div></div>
+  </div>
+  <div class="panel gmaps-card" id="gmapsPanelRating" style="margin-top:12px">
+    <h3>Sebaran Rating per Instansi</h3>
+    <div class="tabel-scroll"><div id="gmapsRating"></div></div>
+  </div>
 </section>
 
 <section id="rekomendasi" style="display:none">
@@ -586,6 +612,41 @@ gambarKomisi(data);
   }
 }
 gambarTindak(data);
+{
+  const mainEl = document.querySelector("main");
+  if (mainEl && !document.getElementById("wadahMasonry")) {
+    const keepIds = new Set(["barisPeriode", "tabNav", "rekomendasi", "radar"]);
+    const targets = Array.from(mainEl.children).filter(el => {
+      if (["H1", "P"].includes(el.tagName) && el.classList.contains("sub")) return false;
+      if (el.tagName === "H1") return false;
+      if (keepIds.has(el.id)) return false;
+      return true;
+    });
+    if (targets.length) {
+      const wrap = document.createElement("div");
+      wrap.id = "wadahMasonry";
+      wrap.className = "masonry-dashboard";
+      targets[0].before(wrap);
+      for (const el of targets) {
+        if (el.id === "panelGmaps") {
+          // Pecah 3 kartu GMAPS langsung masuk ke masonry agar tidak ada lubang kosong
+          const cards = Array.from(el.querySelectorAll(".gmaps-card"));
+          for (const c of cards) wrap.appendChild(c);
+          el.style.display = "none";
+        } else if (el.classList.contains("grid2")) {
+          const kids = Array.from(el.children);
+          for (const k of kids) {
+            k.style.marginTop = "0";
+            wrap.appendChild(k);
+          }
+          el.remove();
+        } else {
+          wrap.appendChild(el);
+        }
+      }
+    }
+  }
+}
 if(!document.getElementById("wadahDapilKomisi")){
   const wadah = document.createElement("div");
   wadah.className = "grid2";
@@ -729,7 +790,7 @@ tampilkan(periodeList[0]);}
 function gantiTab(tab){
 document.querySelectorAll("main > *").forEach(el=>{
 if(el.tagName==="H1"||el.classList.contains("sub")||el.id==="tabNav"||el.id==="barisPeriode")return;
-const milik = el.id==="rekomendasi" ? "rekomendasi" : el.id==="radar" ? "radar" : el.id==="panelGmaps" ? "dashboard" : "dashboard";
+if(el.id==="panelGmaps"){el.style.display="none";return;}const milik = el.id==="rekomendasi" ? "rekomendasi" : el.id==="radar" ? "radar" : "dashboard";
 el.style.display = milik===tab ? "" : "none";});
 for(const [id,nama] of [["tabDashboard","dashboard"],["tabRekomendasi","rekomendasi"],["tabRadar","radar"]]){
 $(id).style.background = tab===nama ? "#1d4ed8" : "#fff";
