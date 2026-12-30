@@ -1597,19 +1597,52 @@ body[data-active-tab="radar"] #panelKategoriResmi {
 </style>
 
 
+
+<style id="tren-canvas-fix">
+@media (min-width: 821px) {
+  #gTren {
+    display: block !important;
+    width: 100% !important;
+    height: 300px !important;
+    min-height: 280px !important;
+  }
+  #gTren:parent,
+  .panel-full-desktop > div:has(#gTren) {
+    position: relative !important;
+    height: 310px !important;
+    min-height: 290px !important;
+  }
+}
+</style>
+
+
 <script id="pastel-tabs-tooltip-hook">
 (function () {
   function styleChartsTooltip() {
-    if (typeof Chart === "undefined" || !Chart.instances) return;
-    const instances = Object.values(Chart.instances);
+    if (typeof Chart === "undefined") return;
+    const canvas = document.getElementById("gTren");
+    const charts = [];
+    if (canvas && typeof Chart.getChart === "function") {
+      const ch = Chart.getChart(canvas);
+      if (ch) charts.push(ch);
+    }
+    if (Chart.instances) {
+      for (const ch of Object.values(Chart.instances)) {
+        if (ch && !charts.includes(ch)) charts.push(ch);
+      }
+    }
+
     const palette = [
       { border: "#f47287", bg: "rgba(255, 139, 148, 0.18)", point: "#f47287" },
       { border: "#2bb69a", bg: "rgba(79, 209, 181, 0.18)", point: "#2bb69a" },
       { border: "#7d8cc4", bg: "rgba(154, 167, 216, 0.20)", point: "#7d8cc4" },
     ];
 
-    for (const chart of instances) {
-      if (!chart || !chart.options) continue;
+    for (const chart of charts) {
+      if (!chart || !chart.canvas || !chart.options) continue;
+      const rect = chart.canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) continue;
+
       chart.options.interaction = Object.assign({}, chart.options.interaction, {
         mode: "index",
         intersect: false,
@@ -1627,8 +1660,6 @@ body[data-active-tab="radar"] #panelKategoriResmi {
         cornerRadius: 10,
         displayColors: true,
         boxPadding: 5,
-        titleFont: { weight: "600", size: 12 },
-        bodyFont: { size: 12 },
       });
 
       if (chart.config && chart.config.type === "line" && chart.data && Array.isArray(chart.data.datasets)) {
@@ -1648,7 +1679,10 @@ body[data-active-tab="radar"] #panelKategoriResmi {
         });
       }
 
-      chart.update("none");
+      try {
+        chart.resize();
+        chart.update("none");
+      } catch (_) {}
     }
   }
 
@@ -1677,28 +1711,28 @@ body[data-active-tab="radar"] #panelKategoriResmi {
   }
 
   const run = () => {
-    styleChartsTooltip();
     auditActiveTabPanels();
+    requestAnimationFrame(() => setTimeout(styleChartsTooltip, 120));
   };
 
   window.addEventListener("load", () => {
     run();
-    setTimeout(run, 400);
-    setTimeout(run, 1200);
+    setTimeout(run, 600);
+    setTimeout(run, 1500);
   });
 
   document.addEventListener("click", (e) => {
     if (e.target.closest("#tabNav button, #tabNav a, [data-tab]")) {
       setTimeout(auditActiveTabPanels, 0);
-      setTimeout(auditActiveTabPanels, 150);
+      setTimeout(run, 200);
     }
   });
 
   const selPeriode = document.getElementById("periode");
   if (selPeriode) {
     selPeriode.addEventListener("change", () => {
-      setTimeout(run, 350);
-      setTimeout(run, 1000);
+      setTimeout(run, 500);
+      setTimeout(run, 1300);
     });
   }
 })();
