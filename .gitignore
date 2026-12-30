@@ -21,3 +21,5 @@ buat_dashboard.py
 migrasi_csv_ke_supabase.py
 klasifikasi_cepat.py
 tempel_qr.py
+
+ig_comments_raw.json
