@@ -740,7 +740,34 @@ if(!document.getElementById("wadahDapilKomisi")){
 }
 tampilDaftar("Keluhan Warga paling banyak di beri 'Like' ","Suara asli warga pada periode ini, diurutkan dari jumlah suka.",
 urutSuka(keluhanWarga),false);
-function gambarGmaps(data){
+function renderIgInstansi(rows){
+  const igEl=$("igInstansi");
+  if(!igEl)return;
+  const src=(Array.isArray(rows)&&rows.length)?rows:(Array.isArray(SEMUA)?SEMUA:[]);
+  const igData=src.filter(d=>typeof isIg==="function"?isIg(d):false);
+  const perIg={};
+  for(const d of igData){
+    const akun=typeof namaAkunIg==="function"?namaAkunIg(d):(d.asal||"Instagram");
+    if(!perIg[akun])perIg[akun]={keluhan:0,apresiasi:0,netral:0,total:0};
+    perIg[akun].total++;
+    if(d.polaritas==="keluhan")perIg[akun].keluhan++;
+    else if(d.polaritas==="apresiasi")perIg[akun].apresiasi++;
+    else perIg[akun].netral++;
+  }
+  const igSorted=Object.entries(perIg).sort((a,b)=>(b[1].keluhan-a[1].keluhan)||(b[1].total-a[1].total));
+  igEl.innerHTML=igSorted.length
+    ?`<div style="overflow-x:auto"><table style="table-layout:auto;min-width:360px"><tr><th>Akun IG</th><th class="angka">Keluhan</th><th class="angka">Apresiasi</th><th class="angka">Netral</th><th class="angka">Total</th></tr>`+
+     igSorted.map(([akun,v])=>`<tr><td>${aman(akun)} <span style="font-size:11px;opacity:.75">[IG]</span></td><td class="angka klik" data-igakun="${aman(akun)}" data-pol="keluhan" style="color:#b03a2e">${v.keluhan}</td><td class="angka klik" data-igakun="${aman(akun)}" data-pol="apresiasi" style="color:#1e8449">${v.apresiasi}</td><td class="angka klik" data-igakun="${aman(akun)}" data-pol="netral">${v.netral}</td><td class="angka klik" data-igakun="${aman(akun)}" data-pol="">${v.total}</td></tr>`).join("")+
+     `</table></div>`
+    :`<p style="margin:0;opacity:.75">Belum ada data komentar Instagram pada periode ini.</p>`;
+  igEl.querySelectorAll("[data-igakun]").forEach(el=>{
+    el.onclick=()=>{
+      const akun=el.dataset.igakun,pol=el.dataset.pol;
+      const sub=igData.filter(d=>(typeof namaAkunIg==="function"?namaAkunIg(d):(d.asal||"Instagram"))===akun&&(!pol||d.polaritas===pol));
+      tampilDaftar("IG "+akun+(pol?" - "+pol:""),"Komentar Instagram sesuai filter.",urutBaru(sub));
+    };
+  });
+}function gambarGmaps(data){
 const g=data.filter(isGmaps);
 const kel=g.filter(d=>d.polaritas==="keluhan");
 const apr=g.filter(d=>d.polaritas==="apresiasi");
@@ -806,6 +833,7 @@ $("gmapsRating").querySelectorAll("[data-rinst]").forEach(el=>el.onclick=()=>{
 });
 }
 gambarGmaps(data);
+renderIgInstansi(data);
 gambarRadar(periode);
 window.scrollTo({top:0});}
 function hitungViral(data){
