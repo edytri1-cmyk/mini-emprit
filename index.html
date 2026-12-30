@@ -195,6 +195,11 @@ untuk melihat data aslinya.</p>
   <div class="panel gmaps-card" id="gmapsPanelRating" style="margin-top:12px">
     <h3>Sebaran Rating per Instansi</h3>
     <div class="tabel-scroll"><div id="gmapsRating"></div></div>
+  <div class="panel gmaps-card" id="igPanelInstansi" style="margin-top:12px">
+    <h3>Rekap Komentar Instagram per Akun (PDAM / BUMD)</h3>
+    <p class="ket">Evaluasi terpisah dari Google Maps karena sumber komentar IG belum memiliki skor rating bintang.</p>
+    <div class="tabel-scroll"><div id="igInstansi"></div></div>
+  </div>
   </div>
 </section>
 
@@ -226,7 +231,9 @@ let SEMUA=[],grafikTren=null;
 const isGmaps=d=>d.jenis==="ulasan_gmaps"||/\bgmaps\b/i.test(d.konteks||"")||/\bgmaps\b/i.test(d.asal||"");
 const parseRating=d=>{const m=(d.konteks||"").match(/Rating:\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*5/i);return m?parseFloat(m[1]):null;};
 const namaInstansiGmaps=d=>{const m=(d.konteks||"").match(/GMAPS\s*\|\s*[^|]+\|\s*([^|]+)/i);return m?m[1].trim():(d.kecamatan||d.asal||"Instansi GMAPS");};
-const $=id=>document.getElementById(id);
+
+const isIg=d=>d.jenis==="komentar_ig"||/\big\s*\|/i.test(d.konteks||"")||/instagram/i.test(d.asal||"")||/tirtapatriot|tirtabhagasasicare/i.test((d.konteks||"")+" "+(d.asal||""));
+const namaAkunIg=d=>{const m=(d.konteks||"").match(/@([a-z0-9._]+)/i);if(m)return "PDAM Tirta Patriot (@"+m[1].toLowerCase()+")";return d.asal||"Instagram (@tirtapatriot)";};const $=id=>document.getElementById(id);
 const aman=t=>(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const urutSuka=d=>[...d].sort((a,b)=>b.suka-a.suka);
 const urutBaru=d=>[...d].sort((a,b)=>b.tanggal_asli.localeCompare(a.tanggal_asli));
