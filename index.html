@@ -1423,5 +1423,125 @@ body[data-active-tab="radar"] #gridWargaResmi2x2 {
 })();
 </script>
 
+
+<style id="pastel-theme-override">
+:root {
+  --bg-page: #f4f6f9;
+  --bg-panel: #ffffff;
+  --ink-main: #2c3e50;
+  --ink-muted: #6c7a89;
+  --border-soft: #e6ecf2;
+  --shadow-card: 0 6px 20px rgba(31, 45, 61, 0.05);
+}
+
+body {
+  background: var(--bg-page) !important;
+  color: var(--ink-main) !important;
+}
+
+.panel,
+section.panel,
+#gmapsPanelRingkasan,
+#gmapsPanelInstansi,
+#gmapsPanelRating {
+  background: var(--bg-panel) !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+.panel h2, .panel h3 {
+  color: var(--ink-main) !important;
+}
+.ket {
+  color: var(--ink-muted) !important;
+}
+
+/* 6 kartu KPI utama: nuansa gradient pastel seperti referensi */
+.kpi-strip-top .kartu {
+  position: relative !important;
+  overflow: hidden !important;
+  border: none !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px rgba(31, 45, 61, 0.09) !important;
+}
+.kpi-strip-top .kartu .angka,
+.kpi-strip-top .kartu .label {
+  color: #ffffff !important;
+}
+.kpi-strip-top .kartu .label {
+  opacity: 0.94;
+}
+
+.kpi-strip-top .kartu:nth-child(1) {
+  background: linear-gradient(135deg, #ffa07a 0%, #ff8a65 100%) !important; /* peach-coral */
+}
+.kpi-strip-top .kartu:nth-child(2) {
+  background: linear-gradient(135deg, #ff8b94 0%, #f47287 100%) !important; /* pastel rose */
+}
+.kpi-strip-top .kartu:nth-child(3) {
+  background: linear-gradient(135deg, #4fd1b5 0%, #2bb69a 100%) !important; /* mint-emerald */
+}
+.kpi-strip-top .kartu:nth-child(4) {
+  background: linear-gradient(135deg, #9aa7d8 0%, #7d8cc4 100%) !important; /* soft periwinkle */
+}
+.kpi-strip-top .kartu:nth-child(5) {
+  background: linear-gradient(135deg, #64b5f6 0%, #42a5f5 100%) !important; /* sky pastel */
+}
+.kpi-strip-top .kartu:nth-child(6) {
+  background: linear-gradient(135deg, #4dd0e1 0%, #26a69a 100%) !important; /* cyan-teal */
+}
+
+/* Bar peringkat lembut agar tidak terlalu kontras menusuk */
+#keluhanWarga .bar-fill,
+[data-bar="merah"] {
+  background: linear-gradient(90deg, #ff9aa2 0%, #ff7b89 100%) !important;
+}
+#apresiasiWarga .bar-fill,
+[data-bar="hijau"] {
+  background: linear-gradient(90deg, #6ee7b7 0%, #34d399 100%) !important;
+}
+#kanalResmi .bar-fill,
+#resmiPolaritas .bar-fill,
+[data-bar="biru"] {
+  background: linear-gradient(90deg, #93c5fd 0%, #60a5fa 100%) !important;
+}
+
+/* Tombol tab aktif nuansa pastel-modern */
+#tabNav .aktif,
+#tabNav button.aktif {
+  background: linear-gradient(135deg, #5b8def 0%, #4f7de8 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(79, 125, 232, 0.25);
+}
+</style>
+
+
+<script id="pastel-chart-hook">
+(function () {
+  function applyPastelChart() {
+    if (typeof grafikTren === "undefined" || !grafikTren || !grafikTren.data) return;
+    const palette = [
+      { border: "#ff7b89", bg: "rgba(255, 123, 137, 0.16)" },
+      { border: "#2bb69a", bg: "rgba(43, 182, 154, 0.16)" },
+      { border: "#7d8cc4", bg: "rgba(125, 140, 196, 0.16)" },
+    ];
+    (grafikTren.data.datasets || []).forEach((ds, i) => {
+      const c = palette[i % palette.length];
+      ds.borderColor = c.border;
+      ds.backgroundColor = c.bg;
+      ds.tension = 0.35;
+    });
+    grafikTren.update("none");
+  }
+  window.addEventListener("load", () => {
+    setTimeout(applyPastelChart, 400);
+    setTimeout(applyPastelChart, 1200);
+  });
+})();
+</script>
+
 </body>
 </html>
