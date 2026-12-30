@@ -1598,24 +1598,6 @@ body[data-active-tab="radar"] #panelKategoriResmi {
 
 
 
-<style id="tren-canvas-fix">
-@media (min-width: 821px) {
-  #gTren {
-    display: block !important;
-    width: 100% !important;
-    height: 300px !important;
-    min-height: 280px !important;
-  }
-  #gTren:parent,
-  .panel-full-desktop > div:has(#gTren) {
-    position: relative !important;
-    height: 310px !important;
-    min-height: 290px !important;
-  }
-}
-</style>
-
-
 <script id="pastel-tabs-tooltip-hook">
 (function () {
   function styleChartsTooltip() {
@@ -1734,6 +1716,104 @@ body[data-active-tab="radar"] #panelKategoriResmi {
       setTimeout(run, 500);
       setTimeout(run, 1300);
     });
+  }
+})();
+</script>
+
+
+<style id="tren-canvas-fix">
+#gTren {
+  display: block !important;
+  width: 100% !important;
+}
+.panel-full-desktop > div:has(#gTren),
+div:has(> #gTren) {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 220px !important;
+}
+@media (max-width: 820px) {
+  #gTren {
+    height: 230px !important;
+    min-height: 220px !important;
+  }
+  .panel-full-desktop > div:has(#gTren),
+  div:has(> #gTren) {
+    height: 240px !important;
+    min-height: 230px !important;
+  }
+}
+@media (min-width: 821px) {
+  #gTren {
+    height: 300px !important;
+    min-height: 280px !important;
+  }
+  .panel-full-desktop > div:has(#gTren),
+  div:has(> #gTren) {
+    height: 310px !important;
+    min-height: 290px !important;
+  }
+}
+</style>
+
+
+<script id="tren-mobile-recovery-hook">
+(function () {
+  function recoverTrenChart() {
+    if (typeof Chart === "undefined") return;
+    const canvas = document.getElementById("gTren");
+    if (!canvas) return;
+
+    const wrap = canvas.parentElement;
+    if (wrap) {
+      const minH = window.innerWidth <= 820 ? 240 : 300;
+      if (wrap.getBoundingClientRect().height < 120) {
+        wrap.style.position = "relative";
+        wrap.style.width = "100%";
+        wrap.style.height = minH + "px";
+        wrap.style.minHeight = minH + "px";
+      }
+    }
+
+    const chart = typeof Chart.getChart === "function" ? Chart.getChart(canvas) : null;
+    if (!chart) return;
+
+    chart.options.responsive = true;
+    chart.options.maintainAspectRatio = false;
+
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 10 && rect.height > 10) {
+      try {
+        chart.resize();
+        chart.update("none");
+      } catch (_) {}
+    }
+  }
+
+  const schedule = () => {
+    recoverTrenChart();
+    setTimeout(recoverTrenChart, 250);
+    setTimeout(recoverTrenChart, 800);
+    setTimeout(recoverTrenChart, 1800);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", schedule);
+  } else {
+    schedule();
+  }
+  window.addEventListener("load", schedule);
+  window.addEventListener("resize", () => setTimeout(recoverTrenChart, 200));
+  window.addEventListener("orientationchange", () => setTimeout(recoverTrenChart, 300));
+
+  const canvas = document.getElementById("gTren");
+  if (canvas && typeof IntersectionObserver !== "undefined") {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        setTimeout(recoverTrenChart, 80);
+      }
+    }, { threshold: 0.05 });
+    io.observe(canvas);
   }
 })();
 </script>
