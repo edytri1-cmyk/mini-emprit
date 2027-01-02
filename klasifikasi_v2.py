@@ -181,7 +181,8 @@ antrean = sb_get("konten", {
 })
 print(f"{len(antrean)} data dalam antrean")
 if not antrean:
-    raise SystemExit("Antrean kosong, tidak ada yang diklasifikasi.")
+    print("Antrean kosong, tidak ada yang diklasifikasi.")
+    raise SystemExit(0)
 
 sukses = gagal = 0
 for mulai in range(0, len(antrean), UKURAN_BATCH):
