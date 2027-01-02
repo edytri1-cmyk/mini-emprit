@@ -326,9 +326,9 @@ ${mediaUrut.map(([nama,v])=>`<tr>
 <td class="angka klik" data-media="${aman(nama)}" data-pol="apresiasi">${v.apresiasi}</td>
 <td class="angka klik" data-media="${aman(nama)}" data-pol="netral">${v.netral}</td></tr>`).join("")}</table>`;
 const isYoutube=d=>{
-  const j=(d.jenis||"").toLowerCase(), a=(d.asal||"").toLowerCase(), k=(d.konteks||"");
+  const j=(d.jenis||"").toLowerCase(), a=(d.asal||"").toLowerCase(), k=(d.konteks||""), u=(d.url||"").toLowerCase();
   if(isGmaps(d))return false;
-  return j.includes("youtube")||j.includes("yt")||a.includes("youtube")||/^video:/i.test(k)||/\(channel\s+/i.test(k);
+  return j.includes("youtube")||j.includes("yt")||a.includes("youtube")||u.includes("youtube.com")||u.includes("youtu.be")||/^video:/i.test(k)||/\(channel\s+/i.test(k);
 };
 const namaKanalYt=d=>{
   const k=d.konteks||"";
